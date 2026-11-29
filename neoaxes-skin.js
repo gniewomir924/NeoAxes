@@ -122,7 +122,7 @@
       "body .nx-hero{background:rgba(8,9,20,.14);-webkit-backdrop-filter:none;backdrop-filter:none}" +
       "@media(max-width:860px){body .nx-hero{padding-top:310px}}" +
       /* wordmark: the six axis colours, drifting */
-      "body .intro h1{background:" + GRAD + ";background-size:320% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;padding-bottom:.06em;filter:drop-shadow(0 0 28px rgba(140,120,255,.28))}" +
+      "body .intro h1{width:fit-content;font-size:clamp(2.8rem,10vw,5.6rem);line-height:.92;padding:0 .1em .1em;margin-left:-.08em;background:" + GRAD + ";background-size:320% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}" +
       "body .eyebrow{display:inline-flex;align-items:center;gap:10px}body .intro .eyebrow::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c-ECOL);box-shadow:0 0 12px var(--c-ECOL)}" +
       /* glass panels with a prismatic hairline */
       "body .panel{position:relative;border:0;box-shadow:0 30px 80px -40px rgba(0,0,0,.9)}" +
@@ -247,6 +247,7 @@
     }
 
     /* ---------- state that drives the bloom (mirrors the particle field so petals and particles agree) ---------- */
+    window.NeoAxesBloomLogic.draw = function (c, cx, cy, R, sc, o) { drawBloom(c, cx, cy, R, sc, 0, o); };
     var pos = { x: null, y: null, R: null }, cur = AX.map(function () { return { s: 0, n: 0 }; }), pulses = [], prev = {}, lastScreen = null, born = null, failed = false;
     function pulse(i, t0) { pulses.push({ i: i, t0: t0, d: 1150 }); }
     function buzz() { try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {} }
