@@ -1,8 +1,8 @@
-/* NeoAxes bloom: the living flower (one petal per axis), pollen, hover labels, sound, share card and replay. */
+/* NeoAxes bloom: a living, playable flower (one layered petal per axis). Pollen, sparks, sound, what-if bending, share card, replay. */
 (function () {
   "use strict";
   var N = window.__neoaxes; if (!N) return;
-  var st = N.state, M = N.MODEL, S = N.S, ITEMS = N.ITEMS, BY = N.BY, NA = M.axes.length;
+  var st = N.state, M = N.MODEL, S = N.S, ITEMS = N.ITEMS, BY = N.BY, NA = M.axes.length, TWO = Math.PI * 2, PI = Math.PI;
   var cv = document.getElementById("nx-bloom"), ctx = cv.getContext("2d"), tip = document.getElementById("nx-tip");
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var cs = getComputedStyle(document.documentElement);
@@ -10,33 +10,77 @@
   var RGB = COL.map(function (h) { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; });
   function rgba(i, a) { var c = RGB[i]; return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
   var W = 0, H = 0, DPR = 1, T0 = performance.now();
-  var cur = M.axes.map(function () { return 0; }), pulse = M.axes.map(function () { return 0; }), parts = [];
+  function zeros() { return M.axes.map(function () { return 0; }); }
+  var cur = zeros(), vel = zeros(), pulse = zeros(), lean = zeros(), parts = [], sparks = [], flash = 0;
   var pl = null, mouse = { x: -999, y: -999 }, hot = -1, lastT = 0, replayAns = null, rep = null;
+  var drag = null, bend = null, lastPt = { x: 0, y: 0, t: 0 }, lastNote = 0;
+
+  /* ---------- ambient layers: cursor spotlight, film grain, what-if card ---------- */
+  var css = document.createElement("style");
+  css.textContent =
+    "#nx-spot{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(480px circle at var(--mx,70%) var(--my,40%),rgba(150,160,255,.11),transparent 62%)}" +
+    "#nx-grain{position:fixed;inset:-60px;z-index:6;pointer-events:none;opacity:.06;mix-blend-mode:overlay;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")}" +
+    "@media(prefers-reduced-motion:no-preference){#nx-grain{animation:nxg 1s steps(5) infinite}@keyframes nxg{0%{transform:translate(0,0)}25%{transform:translate(-18px,12px)}50%{transform:translate(14px,-20px)}75%{transform:translate(-10px,-8px)}100%{transform:translate(0,0)}}}" +
+    "#nx-whatif{position:fixed;z-index:7;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;width:min(420px,90vw);padding:.8rem 1rem;border-radius:16px;border:1px solid var(--line);border-top:3px solid var(--c,#fff);background:rgba(8,10,22,.88);backdrop-filter:blur(14px);text-align:center}" +
+    "#nx-whatif.on{opacity:1;transform:translate(-50%,0)}#nx-whatif b{display:block;font:800 1.05rem var(--font-display);color:var(--c,#fff)}#nx-whatif span{display:block;font-size:.85rem;margin-top:.25rem;color:var(--text,#eef0fa)}#nx-whatif small{display:block;margin-top:.2rem;font:500 .68rem var(--font-mono);color:var(--muted);letter-spacing:.06em}";
+  document.head.appendChild(css);
+  var spot = document.createElement("div"); spot.id = "nx-spot"; spot.setAttribute("aria-hidden", "true"); document.body.insertBefore(spot, document.body.firstChild);
+  if (!calm) { var gr = document.createElement("div"); gr.id = "nx-grain"; gr.setAttribute("aria-hidden", "true"); document.body.appendChild(gr); }
+  var wi = document.createElement("div"); wi.id = "nx-whatif"; wi.setAttribute("aria-hidden", "true"); document.body.appendChild(wi);
 
   function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px"; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
   addEventListener("resize", resize); resize();
 
-  /** One petal per axis; its length shows where you sit between the two poles. */
+  /* ---------- the flower ---------- */
+  function petal(c, L, w) { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(L * 0.2, -w * 1.1, L * 0.66, -w * 1.15, L, 0); c.bezierCurveTo(L * 0.66, w * 1.15, L * 0.2, w * 1.1, 0, 0); }
+  function lg(c, L, col, a0, a1, a2) { var g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, rgba(col, a0)); g.addColorStop(0.55, rgba(col, a1)); g.addColorStop(1, rgba(col, a2)); return g; }
+
+  /** Seven layers per petal; its length shows where you sit between the two poles. */
   function drawFlower(c, cx, cy, R, vals, o) {
-    o = o || {}; var n = vals.length, PI = Math.PI;
+    o = o || {}; var n = vals.length, t = o.t || 0, step = TWO / n, rot = o.rot || 0, pls = o.pulse || [], dim = o.dim || [], ln = o.lean || [];
     c.save(); c.translate(cx, cy); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
-    c.strokeStyle = "rgba(170,180,230,.16)"; c.lineWidth = 1;
-    [0.33, 0.66, 1].forEach(function (k) { c.beginPath(); c.arc(0, 0, R * k, 0, PI * 2); c.stroke(); });
-    for (var i = 0; i < n; i++) { var a = (-90 + i * 360 / n) * PI / 180 + (o.rot || 0); c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * R, Math.sin(a) * R); c.stroke(); }
+    /* dial: rings, spokes, tick crown */
+    c.lineWidth = 1;
+    [0.33, 0.66, 1].forEach(function (k) { c.strokeStyle = "rgba(170,180,230," + (k === 1 ? 0.22 : 0.1) + ")"; c.beginPath(); c.arc(0, 0, R * k, 0, TWO); c.stroke(); });
+    c.strokeStyle = "rgba(170,180,230,.1)";
+    for (var i = 0; i < n; i++) { var sa = -PI / 2 + i * step + rot; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(sa) * R, Math.sin(sa) * R); c.stroke(); }
+    c.strokeStyle = "rgba(170,180,230,.2)";
+    for (var s = 0; s < n * 6; s++) { var ta = -PI / 2 + s / (n * 6) * TWO + rot, r1 = R * (s % 6 === 0 ? 1.11 : 1.07); c.beginPath(); c.moveTo(Math.cos(ta) * R * 1.04, Math.sin(ta) * R * 1.04); c.lineTo(Math.cos(ta) * r1, Math.sin(ta) * r1); c.stroke(); }
     c.globalCompositeOperation = o.plain ? "source-over" : "lighter";
+    var geo = [];
     for (var j = 0; j < n; j++) {
-      var ang = (-90 + j * 360 / n) * PI / 180 + (o.rot || 0), v = vals[j], dim = o.dim && o.dim[j], p = (o.pulse && o.pulse[j]) || 0;
-      var L = R * (0.2 + 0.8 * (v + 1) / 2) * (o.hot === j ? 1.045 : 1), w = L * 0.34, col = COL[j];
-      c.save(); c.rotate(ang + PI / 2);
-      var g = c.createLinearGradient(0, 0, 0, -L); g.addColorStop(0, rgba(j, 0.02)); g.addColorStop(1, rgba(j, (dim ? 0.18 : 0.72) + 0.25 * p));
-      c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(w * 0.95, -L * 0.28, w * 0.75, -L * 0.78, 0, -L); c.bezierCurveTo(-w * 0.75, -L * 0.78, -w * 0.95, -L * 0.28, 0, 0);
-      c.fillStyle = g; var hl = !o.plain && (p > 0.04 || o.hot === j || o.glow); if (hl) { c.shadowColor = col; c.shadowBlur = 12 + 34 * p + (o.hot === j ? 14 : 0); } c.fill(); c.shadowBlur = 0;
-      c.strokeStyle = rgba(j, dim ? 0.3 : 0.92); c.lineWidth = o.lw || 1.3; c.stroke();
-      c.beginPath(); c.moveTo(0, -L * 0.08); c.lineTo(0, -L * 0.86); c.strokeStyle = rgba(j, 0.28); c.lineWidth = 1; c.stroke();
+      var v = vals[j], p = pls[j] || 0, hotJ = o.hot === j, breathe = o.plain ? 0 : Math.sin(t * 0.0012 + j * 1.1) * 0.016;
+      var L = R * (0.2 + 0.8 * (v + 1) / 2) * (hotJ ? 1.05 : 1) * (1 + breathe + p * 0.05);
+      var ang = -PI / 2 + j * step + rot + (ln[j] || 0) + (o.plain ? 0 : Math.sin(t * 0.0009 + j * 1.3) * 0.022);
+      geo.push({ L: L, w: L * 0.34, ang: ang });
+    }
+    /* back whorl: the wide, faint layer behind everything */
+    for (var b = 0; b < n; b++) { var gb = geo[b]; c.save(); c.rotate(gb.ang); petal(c, gb.L * 0.88, gb.w * 1.4); c.fillStyle = lg(c, gb.L, b, 0.0, 0.07, dim[b] ? 0.03 : 0.14); c.fill(); c.restore(); }
+    /* side petals */
+    for (var sd = 0; sd < n; sd++) { var gs = geo[sd]; [-1, 1].forEach(function (sg) { c.save(); c.rotate(gs.ang + sg * 0.38); petal(c, gs.L * 0.64, gs.w * 0.8); c.fillStyle = lg(c, gs.L * 0.64, sd, 0.0, 0.1, dim[sd] ? 0.05 : 0.26); c.fill(); c.strokeStyle = rgba(sd, dim[sd] ? 0.1 : 0.34); c.lineWidth = 0.8; c.stroke(); c.restore(); }); }
+    /* main petals */
+    for (var m = 0; m < n; m++) {
+      var g = geo[m], p2 = pls[m] || 0, d = dim[m], hl = !o.plain && (p2 > 0.04 || o.hot === m || o.glow);
+      c.save(); c.rotate(g.ang);
+      petal(c, g.L, g.w); c.fillStyle = lg(c, g.L, m, 0.03, d ? 0.1 : 0.36, d ? 0.2 : 0.78 + 0.2 * p2);
+      if (hl) { c.shadowColor = COL[m]; c.shadowBlur = 14 + 34 * p2 + (o.hot === m ? 16 : 0); } c.fill(); c.shadowBlur = 0;
+      c.strokeStyle = rgba(m, d ? 0.3 : 0.95); c.lineWidth = o.lw || 1.3; c.stroke();
+      /* veins */
+      c.lineWidth = 0.9; c.strokeStyle = rgba(m, d ? 0.12 : 0.34);
+      c.beginPath(); c.moveTo(g.L * 0.06, 0); c.lineTo(g.L * 0.88, 0); c.stroke();
+      [-1, 1].forEach(function (sg) { c.beginPath(); c.moveTo(g.L * 0.1, 0); c.quadraticCurveTo(g.L * 0.45, sg * g.w * 0.55, g.L * 0.8, sg * g.w * 0.3); c.stroke(); });
+      if (!o.plain && !d) {
+        /* tip glow */
+        var tg = c.createRadialGradient(g.L, 0, 0, g.L, 0, R * (0.1 + 0.08 * p2)); tg.addColorStop(0, rgba(m, 0.7)); tg.addColorStop(1, rgba(m, 0)); c.fillStyle = tg; c.beginPath(); c.arc(g.L, 0, R * 0.18, 0, TWO); c.fill();
+        /* a spark runs up each petal's midrib */
+        if (t) { var u = (t * 0.00035 + m * 0.37) % 1, sx = g.L * u; c.fillStyle = "rgba(255,255,255," + (0.8 * Math.sin(PI * u)) + ")"; c.beginPath(); c.arc(sx, 0, 1.8 + 1.4 * p2, 0, TWO); c.fill(); }
+      }
       c.restore();
     }
-    var cg = c.createRadialGradient(0, 0, 0, 0, 0, R * 0.12); cg.addColorStop(0, "rgba(255,255,255,.95)"); cg.addColorStop(1, "rgba(255,255,255,0)");
-    c.fillStyle = cg; c.beginPath(); c.arc(0, 0, R * 0.12, 0, PI * 2); c.fill();
+    /* core and orbiting stamens */
+    var cg = c.createRadialGradient(0, 0, 0, 0, 0, R * 0.16); cg.addColorStop(0, "rgba(255,255,255,.98)"); cg.addColorStop(0.35, "rgba(255,255,255,.35)"); cg.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = cg; c.beginPath(); c.arc(0, 0, R * 0.16, 0, TWO); c.fill();
+    if (!o.plain) for (var k = 0; k < 16; k++) { var sa2 = k / 16 * TWO + t * 0.00028 * (k % 2 ? 1 : -1), sr = R * (0.1 + 0.035 * Math.sin(t * 0.002 + k)); c.fillStyle = rgba(k % n, 0.85); c.beginPath(); c.arc(Math.cos(sa2) * sr, Math.sin(sa2) * sr, 1.5, 0, TWO); c.fill(); }
     c.restore();
   }
 
@@ -52,61 +96,123 @@
     return { v: out, dim: dim };
   }
   function place() {
-    var mob = W < 820, scr = st.screen, t;
+    var mob = W < 820, scr = st.screen;
     if (scr === "results") {
       var el = document.getElementById("res-flower");
-      if (el) { var r = el.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, R: Math.min(r.width, r.height) / 2 * 0.9, a: 1, snap: true }; }
+      if (el) { var r = el.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, R: Math.min(r.width, r.height) / 2 * 0.86, a: 1, snap: true }; }
     }
-    if (scr === "intro") return mob ? { cx: W / 2, cy: H * 0.3, R: Math.min(W * 0.4, H * 0.2), a: 0.55 } : { cx: W * 0.74, cy: H * 0.5, R: Math.min(W * 0.3, H * 0.4), a: 1 };
-    t = { cx: W / 2, cy: H * 0.46, R: Math.min(W, H) * 0.44, a: 0.15 }; return t;
+    if (scr === "intro") return mob ? { cx: W / 2, cy: H * 0.3, R: Math.min(W * 0.4, H * 0.2), a: 0.6 } : { cx: W * 0.74, cy: H * 0.5, R: Math.min(W * 0.3, H * 0.4), a: 1 };
+    return { cx: W / 2, cy: H * 0.46, R: Math.min(W, H) * 0.46, a: 0.17 };
   }
+  function tipPos(i, p) { var L = p.R * (0.2 + 0.8 * (cur[i] + 1) / 2) * 1.02, an = -PI / 2 + i * TWO / NA; return { x: p.cx + Math.cos(an) * L, y: p.cy + Math.sin(an) * L }; }
   function spawn(i, p) {
-    if (calm || parts.length > 160) return; var n = 10 + Math.floor(Math.random() * 6), ang = (-90 + i * 360 / NA) * Math.PI / 180, L = p.R * (0.2 + 0.8 * (cur[i] + 1) / 2);
-    for (var k = 0; k < n; k++) { var a = ang + (Math.random() - 0.5) * 0.9, sp = 0.4 + Math.random() * 1.6; parts.push({ x: p.cx + Math.cos(ang) * L * 0.9, y: p.cy + Math.sin(ang) * L * 0.9, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, i: i, r: 1 + Math.random() * 2 }); }
+    if (calm || parts.length > 200) return; var n = 12 + Math.floor(Math.random() * 8), ang = -PI / 2 + i * TWO / NA, tp = tipPos(i, p);
+    for (var k = 0; k < n; k++) { var a = ang + (Math.random() - 0.5) * 1.1, sp = 0.5 + Math.random() * 2; parts.push({ x: tp.x, y: tp.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, i: i, r: 1 + Math.random() * 2.2 }); }
   }
+  function launch(i) {
+    if (calm) { pulse[i] = 1; return; }
+    var from = Date.now() - lastPt.t < 500 ? { x: lastPt.x, y: lastPt.y } : { x: W / 2, y: H * 0.86 };
+    sparks.push({ x0: from.x, y0: from.y, i: i, t0: performance.now(), dur: 520 });
+  }
+
+  /* ---------- frame ---------- */
   function frame(now) {
     var t = now - T0; ctx.clearRect(0, 0, W, H);
     var target = place(); if (!pl) pl = { cx: target.cx, cy: target.cy, R: target.R, a: target.a };
-    var k = calm ? 1 : 0.085; if (target.snap) { pl.cx = target.cx; pl.cy = target.cy; pl.R += (target.R - pl.R) * k; pl.a += (target.a - pl.a) * k; } else { pl.cx += (target.cx - pl.cx) * k; pl.cy += (target.cy - pl.cy) * k; pl.R += (target.R - pl.R) * k; pl.a += (target.a - pl.a) * k; }
-    var lv = liveValues(t), kk = calm ? 1 : 0.07;
-    for (var i = 0; i < NA; i++) { cur[i] += (lv.v[i] - cur[i]) * kk; pulse[i] *= 0.93; }
-    if (st.last && st.last.t !== lastT) { lastT = st.last.t; var ai = -1; M.axes.forEach(function (a, x) { if (BY[st.last.id] && a.id === BY[st.last.id].axis) ai = x; }); if (ai >= 0 && st.last.v != null) { pulse[ai] = 1; spawn(ai, pl); } }
-    /* soft glow behind the flower, tinted by the strongest axis */
-    var big = 0; for (var g = 1; g < NA; g++) if (Math.abs(cur[g]) > Math.abs(cur[big])) big = g;
-    var gl = ctx.createRadialGradient(pl.cx, pl.cy, 0, pl.cx, pl.cy, pl.R * 1.6); gl.addColorStop(0, rgba(big, 0.16 * pl.a)); gl.addColorStop(1, rgba(big, 0));
-    ctx.fillStyle = gl; ctx.fillRect(pl.cx - pl.R * 1.6, pl.cy - pl.R * 1.6, pl.R * 3.2, pl.R * 3.2);
-    var rot = calm || st.screen === "quiz" ? 0 : Math.sin(t * 0.0002) * 0.05 + ((mouse.x - pl.cx) / Math.max(W, 1)) * 0.06;
-    drawFlower(ctx, pl.cx, pl.cy, pl.R, cur, { alpha: pl.a, pulse: pulse, dim: lv.dim, hot: hot, rot: rot });
-    /* ambient pollen */
-    if (!calm && parts.length < 60 && Math.random() < 0.18) { var a = Math.random() * 6.283, i2 = Math.floor(Math.random() * NA); parts.push({ x: pl.cx + Math.cos(a) * pl.R * Math.random(), y: pl.cy + Math.sin(a) * pl.R * Math.random(), vx: (Math.random() - 0.5) * 0.3, vy: -0.15 - Math.random() * 0.3, life: 0.7, i: i2, r: 0.8 + Math.random() * 1.4 }); }
+    var k = calm ? 1 : 0.085;
+    if (target.snap) { pl.cx = target.cx; pl.cy = target.cy; pl.R += (target.R - pl.R) * k; pl.a += (target.a - pl.a) * k; }
+    else { pl.cx += (target.cx - pl.cx) * k; pl.cy += (target.cy - pl.cy) * k; pl.R += (target.R - pl.R) * k; pl.a += (target.a - pl.a) * k; }
+    var lv = liveValues(t); if (bend) lv.v[bend.i] = bend.v;
+    for (var i = 0; i < NA; i++) {
+      if (calm) cur[i] = lv.v[i]; else { vel[i] = (vel[i] + (lv.v[i] - cur[i]) * 0.045) * 0.84; cur[i] += vel[i]; }
+      pulse[i] *= 0.93;
+    }
+    if (st.last && st.last.t !== lastT) { lastT = st.last.t; var ai = -1; M.axes.forEach(function (a, x) { if (BY[st.last.id] && a.id === BY[st.last.id].axis) ai = x; }); if (ai >= 0 && st.last.v != null) launch(ai); }
+    flash *= 0.94;
+    var live = st.screen === "intro" || st.screen === "results";
+    /* aurora: three drifting colour pools from the strongest axes */
+    var ord = cur.map(function (v, ix) { return [Math.abs(v), ix]; }).sort(function (x, y) { return y[0] - x[0]; });
     ctx.globalCompositeOperation = "lighter";
-    for (var p = parts.length - 1; p >= 0; p--) { var q = parts[p]; q.x += q.vx; q.y += q.vy; q.vx *= 0.985; q.vy *= 0.985; q.life -= 0.012; if (q.life <= 0) { parts.splice(p, 1); continue; } ctx.fillStyle = rgba(q.i, q.life * 0.8 * Math.min(1, pl.a + 0.3)); ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.fill(); }
+    for (var au = 0; au < 3; au++) {
+      var ax0 = ord[au][1], ph = t * 0.00013 + au * 2.1, bx = pl.cx + Math.cos(ph) * pl.R * 1.1, by = pl.cy + Math.sin(ph * 1.3) * pl.R * 0.7, br = pl.R * (1.5 - au * 0.2);
+      var ag = ctx.createRadialGradient(bx, by, 0, bx, by, br); ag.addColorStop(0, rgba(ax0, (0.13 - au * 0.03) * Math.min(1, pl.a + 0.2) + flash * 0.05)); ag.addColorStop(1, rgba(ax0, 0));
+      ctx.fillStyle = ag; ctx.fillRect(bx - br, by - br, br * 2, br * 2);
+    }
+    ctx.globalCompositeOperation = "source-over";
+    /* petals lean toward the cursor */
+    var dx0 = mouse.x - pl.cx, dy0 = mouse.y - pl.cy, md = Math.hypot(dx0, dy0), prox = live && !calm ? Math.max(0, 1 - md / (pl.R * 1.7)) : 0, ma = Math.atan2(dy0, dx0);
+    for (var l = 0; l < NA; l++) { var an = -PI / 2 + l * TWO / NA, df = ma - an; df = Math.atan2(Math.sin(df), Math.cos(df)); lean[l] += (df * 0.22 * prox - lean[l]) * 0.12; }
+    var rot = calm || st.screen === "quiz" ? 0 : Math.sin(t * 0.0002) * 0.05 + ((mouse.x - pl.cx) / Math.max(W, 1)) * 0.06;
+    drawFlower(ctx, pl.cx, pl.cy, pl.R, cur, { alpha: Math.min(1, pl.a + flash * (st.screen === "quiz" ? 0.08 : 0.3)), pulse: pulse, dim: lv.dim, hot: hot, rot: rot, lean: lean, t: t });
+    /* ambient pollen, drawn to the cursor when near */
+    if (!calm && parts.length < 70 && Math.random() < 0.2) { var a = Math.random() * TWO, i2 = Math.floor(Math.random() * NA); parts.push({ x: pl.cx + Math.cos(a) * pl.R * Math.random(), y: pl.cy + Math.sin(a) * pl.R * Math.random(), vx: (Math.random() - 0.5) * 0.3, vy: -0.1 - Math.random() * 0.3, life: 0.8, i: i2, r: 0.8 + Math.random() * 1.4 }); }
+    ctx.globalCompositeOperation = "lighter";
+    for (var p = parts.length - 1; p >= 0; p--) {
+      var q = parts[p]; if (live && !calm) { var mx = mouse.x - q.x, my = mouse.y - q.y, mdist = Math.hypot(mx, my); if (mdist < 220 && mdist > 4) { q.vx += mx / mdist * 0.03; q.vy += my / mdist * 0.03; } }
+      q.x += q.vx; q.y += q.vy; q.vx *= 0.985; q.vy *= 0.985; q.life -= 0.012; if (q.life <= 0) { parts.splice(p, 1); continue; }
+      ctx.fillStyle = rgba(q.i, q.life * 0.8 * Math.min(1, pl.a + 0.3)); ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TWO); ctx.fill();
+    }
+    /* sparks: a comet flies from your answer to its petal */
+    for (var sp = sparks.length - 1; sp >= 0; sp--) {
+      var s = sparks[sp], u = (now - s.t0) / s.dur; if (u >= 1) { sparks.splice(sp, 1); pulse[s.i] = 1; flash = Math.min(1, flash + 0.6); spawn(s.i, pl); continue; }
+      var e = u * u * (3 - 2 * u), tp = tipPos(s.i, pl), mxp = (s.x0 + tp.x) / 2 + (s.y0 - tp.y) * 0.18, myp = (s.y0 + tp.y) / 2 - Math.abs(s.x0 - tp.x) * 0.2;
+      for (var tr = 0; tr < 7; tr++) {
+        var uu = Math.max(0, e - tr * 0.035), x = (1 - uu) * (1 - uu) * s.x0 + 2 * (1 - uu) * uu * mxp + uu * uu * tp.x, y = (1 - uu) * (1 - uu) * s.y0 + 2 * (1 - uu) * uu * myp + uu * uu * tp.y;
+        ctx.fillStyle = rgba(s.i, 0.9 - tr * 0.12); ctx.beginPath(); ctx.arc(x, y, 4.5 - tr * 0.5, 0, TWO); ctx.fill();
+      }
+    }
     ctx.globalCompositeOperation = "source-over";
     /* hover label (only where the flower is the main thing on screen) */
-    var live = st.screen === "intro" || st.screen === "results", h = -1;
-    if (live) { var dx = mouse.x - pl.cx, dy = mouse.y - pl.cy, d = Math.hypot(dx, dy); if (d < pl.R * 1.15 && d > pl.R * 0.08) { var deg = Math.atan2(dy, dx) * 180 / Math.PI + 90; deg = (deg % 360 + 360) % 360; h = Math.round(deg / (360 / NA)) % NA; } }
-    if (h !== hot) { hot = h; tip.classList.toggle("on", h >= 0); if (h >= 0) { var ax = M.axes[h], r = st.result && st.screen === "results" && st.result.axes[h].score !== null ? st.result.axes[h] : null; tip.style.setProperty("--c", COL[h]); tip.innerHTML = "<b>" + ax.name + "</b><span>" + ax.left + " ↔ " + ax.right + "</span>" + (r ? "<em>" + (r.score < 0 ? "You lean " + ax.left.toLowerCase() : "You lean " + ax.right.toLowerCase()) + " (" + (r.score > 0 ? "+" : "") + Math.round(r.score * 100) + ")</em>" : "<small>" + ax.blurb + "</small>"); } }
-    if (h >= 0) { var an = (-90 + h * 360 / NA) * Math.PI / 180, Lp = pl.R * (0.2 + 0.8 * (cur[h] + 1) / 2) + 14, tx = Math.min(W - 250, Math.max(10, pl.cx + Math.cos(an) * Lp)), ty = Math.min(H - 130, Math.max(70, pl.cy + Math.sin(an) * Lp)); tip.style.transform = "translate(" + tx + "px," + ty + "px)"; }
+    var h = -1;
+    if (live) { var dx = mouse.x - pl.cx, dy = mouse.y - pl.cy, d = Math.hypot(dx, dy); if (drag !== null) h = drag; else if (d < pl.R * 1.15 && d > pl.R * 0.08) { var deg = Math.atan2(dy, dx) * 180 / PI + 90; deg = (deg % 360 + 360) % 360; h = Math.round(deg / (360 / NA)) % NA; } }
+    if (h !== hot) { hot = h; tip.classList.toggle("on", h >= 0); document.documentElement.style.cursor = h >= 0 && !drag ? "pointer" : ""; if (h >= 0) { var ax = M.axes[h], r = st.result && st.screen === "results" && st.result.axes[h].score !== null ? st.result.axes[h] : null; tip.style.setProperty("--c", COL[h]); tip.innerHTML = "<b>" + ax.name + "</b><span>" + ax.left + " ↔ " + ax.right + "</span>" + (r ? "<em>" + (r.score < 0 ? "You lean " + ax.left.toLowerCase() : "You lean " + ax.right.toLowerCase()) + " (" + (r.score > 0 ? "+" : "") + Math.round(r.score * 100) + ")</em>" : "<small>" + ax.blurb + "</small>") + (st.screen === "results" ? "<small>Click to hear it. Drag to bend it.</small>" : "<small>Click to hear it.</small>"); } }
+    if (h >= 0) { var an2 = -PI / 2 + h * TWO / NA, Lp = pl.R * (0.2 + 0.8 * (cur[h] + 1) / 2) + 14, tx = Math.min(W - 250, Math.max(10, pl.cx + Math.cos(an2) * Lp)), ty = Math.min(H - 150, Math.max(70, pl.cy + Math.sin(an2) * Lp)); tip.style.transform = "translate(" + tx + "px," + ty + "px)"; }
     requestAnimationFrame(frame);
   }
-  addEventListener("pointermove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+
+  /* ---------- pointer: spotlight, play petals, bend them ---------- */
+  var ORIG = null;
+  function whatIf() {
+    var res = st.result; if (!res || drag === null || !bend) { wi.classList.remove("on"); return; }
+    ORIG = ORIG || S.match(M, res)[0];
+    var fake = { axes: res.axes.map(function (a, i) { return i === drag ? Object.assign({}, a, { score: bend.v }) : a; }) }, top = S.match(M, fake)[0], ax = M.axes[drag];
+    wi.style.setProperty("--c", COL[drag]);
+    wi.innerHTML = "<b>What if you were more " + (bend.v < 0 ? ax.left : ax.right).toLowerCase() + "?</b><span>" + ax.name + " " + (bend.v > 0 ? "+" : "") + Math.round(bend.v * 100) + " &rarr; closest tradition: " + top.name + "</span><small>" + (top.id === ORIG.id ? "SAME AS YOUR RESULT" : "YOUR RESULT: " + ORIG.name.toUpperCase()) + "</small>";
+    wi.classList.add("on");
+  }
+  function bendFrom(e) { var d = Math.hypot(e.clientX - pl.cx, e.clientY - pl.cy) / pl.R; bend = { i: drag, v: Math.max(-1, Math.min(1, (d - 0.2) / 0.8 * 2 - 1)) }; }
+  addEventListener("pointermove", function (e) {
+    mouse.x = e.clientX; mouse.y = e.clientY; spot.style.setProperty("--mx", e.clientX + "px"); spot.style.setProperty("--my", e.clientY + "px");
+    if (drag !== null && pl) { bendFrom(e); whatIf(); var now = performance.now(); if (now - lastNote > 140) { lastNote = now; note(drag, bend.v, 0.5); } }
+  }, { passive: true });
   addEventListener("pointerleave", function () { mouse.x = mouse.y = -999; });
+  addEventListener("pointerdown", function (e) {
+    lastPt = { x: e.clientX, y: e.clientY, t: Date.now() };
+    if (hot < 0 || !pl || (e.target.closest && e.target.closest("button,a,input,select,textarea,label,.nf,.panel"))) return;
+    pulse[hot] = 1; spawn(hot, pl); flash = Math.min(1, flash + 0.4); note(hot, cur[hot], 1);
+    drag = hot; ORIG = null; bendFrom(e); whatIf();
+  });
+  function release() { if (drag === null) return; drag = null; bend = null; wi.classList.remove("on"); }
+  addEventListener("pointerup", release); addEventListener("pointercancel", release);
   requestAnimationFrame(frame);
 
   /* ---------- sound: each axis is one note; pitch and loudness follow your score ---------- */
-  var ac = null;
+  var ac = null, STEPS = [0, 2, 4, 7, 9, 12, 14, 16];
+  function audio() { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ac = ac || new AC(); if (ac.state === "suspended") ac.resume(); return ac; }
+  function note(i, s, gain, at) {
+    if (!audio()) return; s = s == null ? 0 : s; var f = 196 * Math.pow(2, (STEPS[i % STEPS.length] + Math.round(s * 4)) / 12), t0 = at || ac.currentTime + 0.01, vol = (0.05 + 0.1 * (0.3 + Math.abs(s))) * (gain == null ? 1 : gain);
+    [["sine", 1, 1], ["triangle", 2, 0.25]].forEach(function (w) {
+      var o = ac.createOscillator(), g = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      o.type = w[0]; o.frequency.value = f * w[1]; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol * w[2], t0 + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.3);
+      o.connect(g); if (pan) { pan.pan.value = (i / (NA - 1)) * 2 - 1; g.connect(pan); pan.connect(ac.destination); } else g.connect(ac.destination);
+      o.start(t0); o.stop(t0 + 1.4);
+    });
+  }
   function hear(res) {
-    var AC = window.AudioContext || window.webkitAudioContext; if (!AC || !res) return; ac = ac || new AC(); if (ac.state === "suspended") ac.resume();
-    var steps = [0, 2, 4, 7, 9, 12, 14, 16], now = ac.currentTime + 0.05;
+    if (!res || !audio()) return; var now = ac.currentTime + 0.05;
     res.axes.forEach(function (a, i) {
-      var s = a.score == null ? 0 : a.score, f = 196 * Math.pow(2, (steps[i % steps.length] + Math.round(s * 4)) / 12), t0 = now + i * 0.3, vol = 0.05 + 0.1 * (0.3 + Math.abs(s));
-      [["sine", 1, 1], ["triangle", 2, 0.25]].forEach(function (w) {
-        var o = ac.createOscillator(), g = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
-        o.type = w[0]; o.frequency.value = f * w[1]; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol * w[2], t0 + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.3);
-        o.connect(g); if (pan) { pan.pan.value = (i / (NA - 1)) * 2 - 1; g.connect(pan); pan.connect(ac.destination); } else g.connect(ac.destination);
-        o.start(t0); o.stop(t0 + 1.4);
-      });
-      setTimeout(function () { pulse[i] = 1; spawn(i, pl || place()); }, (t0 - ac.currentTime) * 1000);
+      var t0 = now + i * 0.3; note(i, a.score, 1, t0);
+      setTimeout(function () { pulse[i] = 1; flash = Math.min(1, flash + 0.3); spawn(i, pl || place()); }, (t0 - ac.currentTime) * 1000);
     });
   }
 
