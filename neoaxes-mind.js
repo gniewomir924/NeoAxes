@@ -285,10 +285,12 @@
   function back() { if (st.idx === 0) return; clearTimeout(timer); st.idx--; save(); renderQuiz(); }
   function finish() { clearTimeout(timer); st.result = score(st.answers); st.fromCode = false; wipe(); renderResults(); }
 
-  function track(a, i) {
-    if (a.score === null) return '<div class="track off"></div>';
-    return '<div class="track" style="--c:' + col(i) + ";--p:" + (a.score + 1) / 2 * 100 + "%;--lo:" + (a.lo + 1) / 2 * 100 + "%;--hi:" + (a.hi + 1) / 2 * 100 + '%"><i class="band"></i><i class="mid"></i><i class="dot"></i></div>';
+  function splitBar(a, color) {
+    if (a.score === null) return '<div class="split off"></div>';
+    var lp = Math.round((1 - a.score) / 2 * 100), rp = 100 - lp;
+    return '<div class="split" style="--c:' + color + ";--l:" + lp + "%;--lo:" + (a.lo + 1) / 2 * 100 + "%;--hi:" + (a.hi + 1) / 2 * 100 + '%"><i class="sg sl"><b' + (lp < 14 ? ' class="q"' : "") + ">" + lp + '%</b></i><i class="sg sr"><b' + (rp < 14 ? ' class="q"' : "") + ">" + rp + '%</b></i><i class="hatch"></i></div>';
   }
+  function track(a, i) { return splitBar(a, col(i)); }
   function schoolList(ms, openFirst) {
     return ms.map(function (m, k) {
       var s = m.s, c = pct(m.closeness);
@@ -309,8 +311,8 @@
       (ms.length ? '<p class="rsub">Closest school of thought: <b>' + esc(ms[0].s.name) + "</b>, a " + pct(ms[0].closeness) + "% match" + (n8 < NA ? " (using " + n8 + " of " + NA + " axes)" : "") + ".</p>" : '<p class="rsub">Not enough answers to place you yet. Answer more thought experiments for a reading.</p>') +
       '<div class="actions"><button class="btn primary" data-mind="card">Download flower card</button>' + (canHear() ? '<button class="btn" data-mind="hear">Hear your flower</button>' : "") + '<button class="btn" data-mind="copysummary">Copy summary</button><button class="btn ghost" data-mind="again">Take it again</button><button class="btn ghost" data-action="home">Political test</button></div><p class="toast" id="toast" role="status"></p>' + (bloomOK() ? '<p class="mn-cap" id="mn-cap" aria-live="polite"></p>' : "") + "</div>" +
       '<div class="res-flower" id="mn-flower" role="img" aria-label="Your eight axes drawn as a flower, one petal per axis">' + (bloomOK() ? "" : flowerSVG(res)) + "</div></div>" +
-      '<div class="grid2"><section class="panel"><h3>Your eight axes</h3><p class="sub">The bright dot is your score; the soft band is the margin of error.</p><div class="axes">' + AX.map(function (ax, i) {
-        var a = res.axes[i]; return '<div class="axrow" style="--c:' + col(i) + '"><div class="axhead"><b>' + esc(ax.name) + "</b><span>" + esc(leanText(a, ax)) + (a.score !== null ? " <em>" + sgn(a.score) + "</em>" : "") + "</span></div>" + track(a, i) + '<div class="poles"><span>' + esc(ax.L) + "</span><span>" + esc(ax.R) + "</span></div><p class=\"axnote\">" + (a.score === null ? "Needs an answer on this axis." : (a.mixed ? "Your answers pull both ways here, so this score averages opposing views. " : "") + (a.n ? "Based on " + a.n + " signals." : "")) + "</p></div>";
+      '<div class="grid2"><section class="panel"><h3>Your eight axes</h3><p class="sub">Each bar splits 100% between the two ends. The hatched strip is the margin of error.</p><div class="axes">' + AX.map(function (ax, i) {
+        var a = res.axes[i]; return '<div class="axrow" style="--c:' + col(i) + '"><div class="axhead"><b>' + esc(ax.name) + "</b><span>" + esc(leanText(a, ax)) + (a.score !== null ? " <em>" + sgn(a.score) + "</em>" : "") + "</span></div>" + track(a, i) + '<div class="poles"><span>' + esc(ax.L) + "</span><span>" + esc(ax.R) + "</span></div><p class=\"axnote\">" + (a.score === null ? "Needs an answer on this axis." : (a.mixed ? "Your answers pull both ways here, so this score averages opposing views. " : "") + (a.n ? "Based on " + a.n + (a.n === 1 ? " signal." : " signals.") : "")) + "</p></div>";
       }).join("") + "</div></section>" +
       '<section class="panel"><h3>Where you pull both ways</h3>' + (nu.length ? nu.map(function (x) {
         return '<div class="nuance" style="--c:' + col(x.i) + '"><b>' + esc(AX[x.i].name) + "</b><p>In “" + esc(x.a.title) + "” you chose <em>" + esc(chosen(x.a)[1]) + "</em>, but in “" + esc(x.b.title) + "” you chose <em>" + esc(chosen(x.b)[1]) + "</em>. Those positions point in opposite directions.</p></div>";

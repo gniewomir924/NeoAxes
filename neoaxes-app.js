@@ -158,12 +158,14 @@
     var w = S.strength(a.score); if (w === "balanced") return "Balanced between " + ax.left.toLowerCase() + " and " + ax.right.toLowerCase();
     return w.charAt(0).toUpperCase() + w.slice(1) + " " + (a.score < 0 ? ax.left : ax.right).toLowerCase();
   }
-  function track(a, ax) {
-    if (a.score === null) return '<div class="track off"></div>';
-    return '<div class="track" style="--c:var(--c-' + ax.id + ");--p:" + (a.score + 1) / 2 * 100 + "%;--lo:" + (a.lo + 1) / 2 * 100 + "%;--hi:" + (a.hi + 1) / 2 * 100 + '%"><i class="band"></i><i class="mid"></i><i class="dot"></i></div>';
+  function splitBar(a, color) {
+    if (a.score === null) return '<div class="split off"></div>';
+    var lp = Math.round((1 - a.score) / 2 * 100), rp = 100 - lp;
+    return '<div class="split" style="--c:' + color + ";--l:" + lp + "%;--lo:" + (a.lo + 1) / 2 * 100 + "%;--hi:" + (a.hi + 1) / 2 * 100 + '%"><i class="sg sl"><b' + (lp < 14 ? ' class="q"' : "") + ">" + lp + '%</b></i><i class="sg sr"><b' + (rp < 14 ? ' class="q"' : "") + ">" + rp + '%</b></i><i class="hatch"></i></div>';
   }
+  function track(a, ax) { return splitBar(a, "var(--c-" + ax.id + ")"); }
   function axesPanel(res) {
-    return '<section class="panel"><h3>Your eight axes</h3><p class="sub">The bright dot is your score; the soft band is the margin of error.</p><div class="axes">' +
+    return '<section class="panel"><h3>Your eight axes</h3><p class="sub">Each bar splits 100% between the two ends. The hatched strip is the margin of error.</p><div class="axes">' +
       M.axes.map(function (ax, i) {
         var a = res.axes[i];
         return '<div class="axrow" style="--c:var(--c-' + ax.id + ')"><div class="axhead"><b>' + esc(ax.name) + "</b><span>" + esc(lean(a, ax)) + (a.score !== null ? ' <em>' + sgn(a.score) + "</em>" : "") + "</span></div>" +
