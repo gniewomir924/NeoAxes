@@ -6,6 +6,14 @@ var QUIZ_A = 0.5, CORE = 0.16, rotTot = 0, spinV = 0, nearAxis = 0, coreNow = fa
   wob = [0, 0, 0, 0, 0, 0, 0, 0], waves = [], shocks = [], geoOut = [], fv = { x: 0, y: 0 }, pv = { x: 0, y: 0 }, orb = { x: -999, y: -999 },
   nearIx = new Int32Array(96), SN = 0, sx, sy, svx, svy, shu, shv, sph, sup, skd, sax;
 
+/* The bloom's own state variables. If neoaxes-bloom.js declares them itself, those declarations win and these are never used.
+   They are here because a revert removed some of them (lastScr, hold) and the first frame crashed. */
+var lastScr = null, hold = null, born = null, openF = 0.5, flash = 0, lastT = 0, lastNote = 0, hot = -1, linkHot = -1, hoverTrad = null,
+  drag = null, bend = null, rep = null, replayAns = null, pl = null, docked = false, snd = false, droneNodes = null, modeEl = null, overUI = false,
+  rx = -99, ry = -99, ringKey = "", lastPt = { x: 0, y: 0, t: 0 }, mouse = { x: -999, y: -999 }, parts = [], sparks = [], ripples = [], trail = [],
+  cur = [0, 0, 0, 0, 0, 0, 0, 0], vel = [0, 0, 0, 0, 0, 0, 0, 0], pulse = [0, 0, 0, 0, 0, 0, 0, 0], lean = [0, 0, 0, 0, 0, 0, 0, 0], grow = [1, 1, 1, 1, 1, 1, 1, 1],
+  ghost = { v: [0, 0, 0, 0, 0, 0, 0, 0], skip: [0, 0, 0, 0, 0, 0, 0, 0], a: 0, name: "" };
+
 (function () {
   var N = window.__neoaxes; if (!N) return;
   var st = N.state, M = N.MODEL, S = N.S, ITEMS = N.ITEMS, NA = M.axes.length, PI = Math.PI, TWO = PI * 2, step = TWO / NA;
