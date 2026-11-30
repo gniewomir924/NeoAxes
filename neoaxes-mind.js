@@ -19,20 +19,38 @@
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function subset(mode) { return Q.filter(function (q) { return mode === "full" || q.quick; }); }
 
-  /** Every answer adds signals to one or more axes. The question's own axis counts fully, any other axis half. */
+  /** Every answer adds signals to one or more axes. The question's own axis counts fully, any other axis half.
+      An answer with no weight on its own axis adds nothing there (it still counts half elsewhere). */
+  var Z80 = 1.2816, PRIOR_N = 2;
+  function isNum(x) { return typeof x === "number" && isFinite(x); }
+  function validAnswer(k, q) { return typeof k === "number" && k % 1 === 0 && k >= 0 && k < q.o.length; }
+  /** How far apart two different answers to one question typically sit on its axis (mean variance of the option weights).
+      It anchors the margin of error when there are too few answers to measure your own spread. */
+  var PRIOR = AX.map(function (a) {
+    var vs = []; Q.forEach(function (q) {
+      if (q.ax !== a.id) return; var w = q.o.map(function (o) { return o[2][a.id]; }).filter(isNum); if (w.length < 2) return;
+      var m = w.reduce(function (x, y) { return x + y; }, 0) / w.length; vs.push(w.reduce(function (x, y) { return x + (y - m) * (y - m); }, 0) / w.length);
+    });
+    return vs.length ? vs.reduce(function (x, y) { return x + y; }, 0) / vs.length : 0.4;
+  });
+  /** Score is the weighted mean. The 80% band is Z80 * sqrt(variance / effective n), where the variance blends the prior above
+      with your own spread (unbiased, reliability-weighted), the prior counting as PRIOR_N answers. It treats answers as
+      independent draws, so read it as a guide, not a guarantee. An axis needs at least one full-weight answer's worth of evidence. */
   function score(ans) {
+    ans = ans && typeof ans === "object" ? ans : {};
     var per = AX.map(function () { return []; }), answered = 0;
     Q.forEach(function (q) {
-      var k = ans[q.id]; if (k == null || !q.o[k]) return; answered++;
-      var w = q.o[k][2], first = true;
-      Object.keys(w).forEach(function (a) { per[AIDX[a]].push({ v: w[a], s: first ? 1 : 0.5, q: q.id }); first = false; });
+      var k = Object.prototype.hasOwnProperty.call(ans, q.id) ? ans[q.id] : null; if (!validAnswer(k, q)) return; answered++;
+      var w = q.o[k][2] || {};
+      Object.keys(w).forEach(function (a) { if (AIDX[a] === undefined || !isNum(w[a])) return; per[AIDX[a]].push({ v: clamp(w[a]), s: a === q.ax ? 1 : 0.5, q: q.id }); });
     });
-    var axes = per.map(function (L) {
-      if (!L.length) return { score: null, lo: null, hi: null, n: 0, mixed: false, pair: null };
-      var S = 0, SV = 0, S2 = 0, va = 0, i, j, m, neff, h, pair = null;
+    var axes = per.map(function (L, ai) {
+      var S = 0, SV = 0, S2 = 0, ss = 0, i, j, m, neff, df, sv, post, h, pair = null;
       L.forEach(function (x) { S += x.s; SV += x.s * x.v; S2 += x.s * x.s; });
-      m = SV / S; L.forEach(function (x) { va += x.s * (x.v - m) * (x.v - m); }); va /= S;
-      neff = S * S / S2; h = 1.28 * Math.sqrt(va / neff + 0.04);
+      if (S < 1) return { score: null, lo: null, hi: null, n: L.length, mixed: false, pair: null };
+      m = SV / S; L.forEach(function (x) { ss += x.s * (x.v - m) * (x.v - m); });
+      neff = S * S / S2; df = Math.max(0, neff - 1); sv = S - S2 / S > 1e-9 ? ss / (S - S2 / S) : 0;
+      post = (PRIOR_N * PRIOR[ai] + df * sv) / (PRIOR_N + df); h = Z80 * Math.sqrt(post / neff);
       for (i = 0; i < L.length && !pair; i++) for (j = i + 1; j < L.length; j++) if (L[i].s === 1 && L[j].s === 1 && Math.abs(L[i].v - L[j].v) >= 1.1) { pair = [L[i].q, L[j].q]; break; }
       return { score: clamp(m), lo: clamp(m - h), hi: clamp(m + h), n: L.length, mixed: !!pair, pair: pair };
     });
@@ -69,7 +87,7 @@
     return "NMD1-" + res.axes.map(function (a) { if (a.score === null) return "zz"; var n = Math.round((a.score + 1) * 100); return (n < 36 ? "0" : "") + n.toString(36); }).join("-");
   }
   function decode(code) {
-    var m = /^NMD1-((?:[0-9a-z]{2}-){7}[0-9a-z]{2})$/i.exec(String(code || "").trim()); if (!m) return null;
+    var m = new RegExp("^NMD1-((?:[0-9a-z]{2}-){" + (NA - 1) + "}[0-9a-z]{2})$", "i").exec(String(code || "").trim()); if (!m) return null;
     var g = m[1].toLowerCase().split("-"), axes = [], i;
     for (i = 0; i < NA; i++) {
       if (g[i] === "zz") { axes.push({ score: null, lo: null, hi: null, n: 0, mixed: false, pair: null }); continue; }
@@ -100,7 +118,24 @@
   }
   function setScreen(s) { unmountFlower(); document.body.dataset.screen = s; window.scrollTo(0, 0); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ mode: st.mode, order: st.order, idx: st.idx, answers: st.answers, perm: st.perm })); } catch (e) {} }
-  function load() { try { var d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && d.order && d.order.length && d.idx > 0 && d.idx < d.order.length && MODES[d.mode] && d.order.every(function (id) { return QB[id]; })) return d; } catch (e) {} return null; }
+  function isInt(x) { return typeof x === "number" && x % 1 === 0; }
+  /** Saved progress comes from localStorage, so nothing in it is trusted: the mode, order, position, answers and option shuffles are all checked. */
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || "null"); if (!d || typeof d !== "object" || !MODES[d.mode] || !Array.isArray(d.order)) return null;
+      var ok = subset(d.mode).map(function (q) { return q.id; }), seen = {};
+      if (d.order.length !== ok.length || !isInt(d.idx) || d.idx <= 0 || d.idx >= d.order.length) return null;
+      for (var i = 0; i < d.order.length; i++) { var id = d.order[i]; if (!QB[id] || seen[id] || ok.indexOf(id) < 0) return null; seen[id] = 1; }
+      var answers = {}, perm = {};
+      if (d.answers && typeof d.answers === "object") Object.keys(d.answers).forEach(function (id) { if (seen[id] && validAnswer(d.answers[id], QB[id])) answers[id] = d.answers[id]; });
+      if (d.perm && typeof d.perm === "object") Object.keys(d.perm).forEach(function (id) {
+        var p = d.perm[id]; if (!seen[id] || !Array.isArray(p) || p.length !== QB[id].o.length) return;
+        var ps = p.slice().sort(function (x, y) { return x - y; }); for (var j = 0; j < ps.length; j++) if (ps[j] !== j) return; perm[id] = p;
+      });
+      return { mode: d.mode, order: d.order, idx: d.idx, answers: answers, perm: perm };
+    } catch (e) { return null; }
+  }
+  window.NeoMindEngine = { score: score, match: match, encode: encode, decode: decode, load: load, titleFor: titleFor };
   function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} }
   function permFor(q) { if (!st.perm[q.id]) st.perm[q.id] = shuffle([0, 1, 2, 3]); return st.perm[q.id]; }
 
