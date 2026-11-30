@@ -12,7 +12,7 @@ A six-axis political test. It reads your views on **economy, culture, liberty, n
 - **Where you pull both ways:** on axes with mixed signals, the two answers that pull hardest in opposite directions.
 - **20 traditions:** closeness to each, with movements, figures, and what supporters and critics say.
 - **Share:** a result code, a compare-with-a-friend view, a PNG bloom card, an SVG sigil, a replay of how the flower formed, and a short piece of music generated from your six readings.
-- **Private:** everything runs in the page. Nothing is sent anywhere.
+- **Private:** everything runs in the page and your answers never leave your device. The only outside request is for the fonts, which load from Google Fonts.
 
 ## Files
 

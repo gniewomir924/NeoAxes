@@ -74,7 +74,7 @@
       }).join("") + "</div>" +
       (saved ? '<p class="resume"><button class="btn ghost" data-action="resume">Resume your ' + MODES[saved.mode].name.toLowerCase() + " reading (" + saved.idx + " of " + saved.order.length + ' done)</button></p>' : "") +
       '<ul class="facts"><li><b>Balanced wording.</b> Every axis is tested with equal numbers of statements pointing each way, so saying yes to everything cancels out.</li>' +
-      '<li><b>Private by design.</b> Your answers never leave this device. There is no account and no tracking.</li>' +
+      '<li><b>Private by design.</b> Your answers never leave this device. There is no account and no analytics. The only outside request is for the fonts, which load from Google Fonts.</li>' +
       '<li><b>Honest about doubt.</b> Each result shows a margin of error and flags axes where your answers pull both ways.</li></ul>' +
       '<p class="codeopen"><button class="link" data-action="opencode">Have a result code? Open it</button></p>' +
       '<p class="hoverhint">Move over the flower to read the eight axes. Click a petal to play it.</p></section>';
