@@ -2,7 +2,7 @@
    NeoMindArt(id) returns a full <svg>. Colors come from the page: the stroke is currentColor. */
 (function () {
   "use strict";
-  var A = {}, SEED = { fork: 3, stranger: 7, swap: 11, mary: 5, envelope: 13, brain: 17, sim: 19, clash: 23, mountain: 29, pluto: 31, promise: 37, bridge: 41, court: 43, tablet: 47, silence: 53, easel: 59 };
+  var A = {}, SEED = { fork: 3, stranger: 7, swap: 11, mary: 5, envelope: 13, brain: 17, sim: 19, clash: 23, mountain: 29, pluto: 31, promise: 37, bridge: 41, court: 43, tablet: 47, silence: 53, easel: 59, prince: 61, room: 67, device: 71, clock: 73, seven: 79, door: 83, progress: 89, boulder: 97 };
 
   /* a small person: head and shoulders, drawn around (x, y) */
   function P(x, y, s, c, o) {
@@ -68,6 +68,23 @@
   A.silence = '<ellipse class="dash" cx="320" cy="62" rx="130" ry="26" transform="rotate(-18 320 62)"/><ellipse class="dash" cx="320" cy="62" rx="84" ry="16" transform="rotate(-18 320 62)"/><circle class="fillc" cx="320" cy="62" r="5"/><path d="M0 190Q320 140 640 190"/>' + P(320, 140, 0.55);
 
   A.easel = P(130, 130, 1.3) + '<path d="M236 172L292 52L348 172M292 52V34M258 122H326"/><rect x="258" y="68" width="68" height="52" rx="3"/><path d="M270 108q10-28 22-8t22-10"/><circle class="ghost" cx="480" cy="98" r="48"/><path class="ghost" d="M432 98h96M480 50c-24 24-24 72 0 96M480 50c24 24 24 72 0 96"/><path class="dash" d="M370 100H420"/>';
+
+  A.prince = P(150, 132, 1.3) + '<path d="M130 72l7-15 13 10 13-10 7 15z"/>' + P(490, 132, 1.3) + '<path d="M514 128l26-26M530 94l18 18"/><path class="dash" d="M226 102H414M414 102l-10-6M414 102l-10 6M226 134H414M226 134l10-6M226 134l10 6"/>';
+  A.room = '<rect x="230" y="38" width="180" height="124" rx="8"/><path d="M230 100h-6M410 100h6"/>' + P(320, 134, 0.85) + '<path d="M264 152h26v-16h-26z"/><rect x="92" y="84" width="44" height="32" rx="3"/><path d="M101 95h26M101 105h14"/><path class="dash" d="M142 100H222"/><rect x="504" y="84" width="44" height="32" rx="3"/><path d="M513 95h26M513 105h14"/><path class="dash" d="M418 100H498"/>';
+  A.device = P(190, 132, 1.4) + '<circle class="gear" cx="190" cy="84" r="7" stroke-dasharray="3 3"/><path class="dash" d="M246 100H410"/><rect class="ghost" x="418" y="92" width="96" height="62" rx="6"/><path d="M466 92V66M466 66l16-10"/><circle cx="486" cy="54" r="5"/>';
+  (function () {
+    var h = '<circle cx="320" cy="100" r="64"/><path d="M320 100V58M320 100h34"/><circle class="fillc" cx="320" cy="100" r="3"/>', i;
+    for (i = 0; i < 12; i++) h += '<path d="M' + (320 + 54 * Math.sin(i * 0.5236)).toFixed(1) + " " + (100 - 54 * Math.cos(i * 0.5236)).toFixed(1) + "L" + (320 + 60 * Math.sin(i * 0.5236)).toFixed(1) + " " + (100 - 60 * Math.cos(i * 0.5236)).toFixed(1) + '"/>';
+    A.clock = h + '<path class="ghost" d="M250 36l-26-18M390 36l26-18M250 164l-26 18M390 164l26 18"/>';
+  })();
+  (function () {
+    var h = '<path d="M0 156Q320 126 640 156"/><path class="ghost blink" d="M282 26h64l-36 78"/>', xs = [150, 205, 260, 320, 380, 435, 490], i;
+    for (i = 0; i < xs.length; i++) h += '<circle cx="' + xs[i] + '" cy="' + (142 - 14 * Math.sin((xs[i] - 150) / 340 * 3.14)).toFixed(0) + '" r="' + (9 + (i % 3) * 2) + '"/>';
+    A.seven = h;
+  })();
+  A.door = '<rect x="250" y="28" width="112" height="146" rx="6"/><circle cx="344" cy="104" r="4" class="fillc"/>' + P(306, 118, 0.62, "ghost") + P(474, 134, 1.2) + '<path class="dash" d="M524 62h74v38h-42l-12 12v-12h-20z"/>';
+  A.progress = '<path d="M20 186H120V156H220V126H320V96H420V66H520V36H620"/>' + P(70, 158, 0.5, "ghost") + P(170, 128, 0.5, "ghost", 0.7) + P(470, 28, 0.5) + '<path class="dash" d="M440 44C400 70 340 70 300 90"/><path d="M308 80l-10 10 14 2"/>';
+  A.boulder = '<path d="M0 182L560 38"/><circle cx="368" cy="62" r="28"/><path class="ghost" d="M350 56q18 14 36 0"/>' + P(300, 82, 0.62) + '<path class="blink" d="M298 24c-7-10-19 0-8 10l8 8 8-8c11-10-1-20-8-10z"/><path class="dash" d="M318 90L340 84"/>';
 
   window.NeoMindArt = function (id) {
     return '<svg viewBox="0 0 640 200" role="img" aria-label="Illustration for the thought experiment" preserveAspectRatio="xMidYMid meet">' + stars(SEED[id] || 1, 34) + (A[id] || "") + "</svg>";

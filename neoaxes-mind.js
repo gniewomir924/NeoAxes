@@ -8,7 +8,7 @@
   AX.forEach(function (a, i) { AIDX[a.id] = i; });
   Q.forEach(function (q) { QB[q.id] = q; });
   var MODES = {
-    full: { name: "Full reading", n: Q.length, min: 9, note: "Every thought experiment, two for each axis. The most accurate reading." },
+    full: { name: "Full reading", n: Q.length, min: 14, note: "Every thought experiment, three for each axis. The most accurate reading." },
     quick: { name: "Quick", n: Q.filter(function (q) { return q.quick; }).length, min: 4, note: "One thought experiment per axis. A first sketch with wider margins of error." }
   };
   var st = { mode: "full", order: [], idx: 0, answers: {}, perm: {}, result: null, fromCode: false, code: "", matches: [], title: null }, timer = null;
@@ -205,7 +205,7 @@
       (st.fromCode ? "" : '<h3 class="h3b">Your answers, named</h3><ol class="mn-answers">' + Q.filter(function (q) { return st.answers[q.id] != null; }).map(function (q) { return '<li style="--c:' + col(AIDX[q.ax]) + '"><i></i><span>' + esc(q.title) + "</span><b>" + esc(chosen(q)[1]) + "</b></li>"; }).join("") + "</ol>") + "</section></div>" +
       (ms.length ? '<section class="panel"><h3>Closest schools of thought</h3><p class="sub">Matches are distances on the axes where both you and the school take a stand. They are not verdicts about who you are.</p>' + schoolList(ms.slice(0, 3), true) + '</section><section class="panel"><h3>All ' + ms.length + " schools</h3><p class=\"sub\">Closest first. Open one for its thinkers, its supporters and its critics.</p>" + schoolList(ms.slice(3), false) + "</section>" : "") +
       '<section class="panel"><h3>Share</h3><p class="sub">This code holds only your eight scores, never your answers.</p><div class="codebox"><code>' + esc(code) + '</code><button class="btn" data-mind="copycode">Copy</button></div>' +
-      '<p class="muted">Each axis blends ' + (st.mode === "quick" ? "one" : "two") + " thought experiment" + (st.mode === "quick" ? "" : "s") + ", plus a half-weight signal from any other axis an answer touches. The band is an 80% margin from your own answers. Axes, weights and schools are the author’s design, a thinking tool and not a diagnosis. Virtue ethics sits at the center of the rules-and-outcomes axis because it rejects that split.</p></section></section>";
+      '<p class="muted">Each axis blends ' + (st.mode === "quick" ? "one" : "three") + " thought experiment" + (st.mode === "quick" ? "" : "s") + ", plus a half-weight signal from any other axis an answer touches. The band is an 80% margin from your own answers. Axes, weights and schools are the author’s design, a thinking tool and not a diagnosis. Virtue ethics sits at the center of the rules-and-outcomes axis because it rejects that split.</p></section></section>";
   }
   function toast(msg) { var t = document.getElementById("toast"); if (!t) return; t.textContent = msg; clearTimeout(t._h); t._h = setTimeout(function () { t.textContent = ""; }, 2600); }
   function openCode() {

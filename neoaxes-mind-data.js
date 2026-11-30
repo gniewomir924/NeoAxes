@@ -1,4 +1,4 @@
-/* NeoMind data: 8 philosophical axes, 16 thought experiments, 18 schools of thought.
+/* NeoMind data: 8 philosophical axes, 24 thought experiments, 18 schools of thought.
    The axes, the weights and the schools are the author's design, not clusters found in survey data.
    Option format: [text, name of the position, {axis: weight}]. The first axis listed is the one the
    question is about (full weight); any further axes count half. Weights run from -1 (left pole) to +1 (right pole). */
@@ -174,6 +174,87 @@ window.NEO_MIND = {
         ["Only because I care about it. That is all “mattering” ever was.", "Subjectivism about value", { mean: 0.85, good: 0.5 }],
         ["Neither matters. With no one left, nothing does.", "Nihilism", { mean: 0.4, good: 0.7 }],
         ["Only experience matters, so I would choose the pleasure.", "Hedonism", { mean: 0.3, duty: 0.5 }]
+      ] }
+    ,
+    { id: "prince", ax: "self", title: "The Prince and the Cobbler",
+      s: "A magician swaps the memories and character of a prince and a cobbler. Each wakes in the other’s body, convinced he is the person whose life he remembers.",
+      ask: "Who is the prince now?",
+      why: "John Locke’s prince-and-cobbler case, the root of the memory theory of identity. Choosing the body, the memories, an immaterial soul or a convention shows what you think a person is.",
+      o: [
+        ["The one who remembers being the prince. Memory and character make the person.", "Memory theory", { self: 0.5 }],
+        ["The one in the prince’s body. Memories are just stored data that moved.", "Animalism", { self: -0.4, mind: 0.4 }],
+        ["Wherever the soul went. We cannot tell by looking, but there is a fact.", "Soul view", { self: -0.9, mind: -0.7 }],
+        ["The question forces a yes or no on something that comes in degrees. We could simply decide.", "Conventionalism about identity", { self: 0.8, real: 0.5 }]
+      ] },
+    { id: "room", ax: "mind", title: "The Room of Symbols",
+      s: "A person who knows no Chinese sits in a closed room with a huge rulebook. Notes in Chinese come in. By following the rules, they send back perfect Chinese replies.",
+      ask: "Does anything in the room understand Chinese?",
+      why: "John Searle’s Chinese Room. It asks whether running the right program is the same as understanding, which divides functionalists, biological naturalists, dualists and behaviorists.",
+      o: [
+        ["Yes. The whole system understands, even though the person inside does not.", "Systems reply", { mind: 0.7 }],
+        ["No. Shuffling symbols is not understanding, however good the replies are.", "Symbols are not enough", { mind: -0.3 }],
+        ["No, and no machine ever could. Understanding belongs to a conscious mind, not to mechanisms.", "Dualism", { mind: -0.9, self: -0.4 }],
+        ["The question is confused. “Understanding” just is being able to respond this way.", "Behaviorism", { mind: 0.9 }]
+      ] },
+    { id: "device", ax: "will", title: "The Hidden Device",
+      s: "A person decides, for their own reasons, to do a deed. Unknown to them, a device hidden in their brain would have forced the same deed had they hesitated. It never switches on.",
+      ask: "Are they responsible?",
+      why: "Harry Frankfurt’s counterexample to the idea that responsibility requires the ability to do otherwise. Libertarians, compatibilists and determinists read the case very differently.",
+      o: [
+        ["Yes. They acted on their own, and the device never mattered.", "Frankfurt-style compatibilism", { will: 0.1 }],
+        ["No. They could not have done otherwise, so there was no real freedom.", "Hard determinism", { will: 0.8 }],
+        ["Yes, but only if a real alternative stayed open. The device must leave some opening.", "Libertarian free will", { will: -0.8 }],
+        ["Alternatives are beside the point. Responsibility is about what the act expresses of them.", "Character-based responsibility", { will: 0.2, duty: -0.2 }]
+      ] },
+    { id: "clock", ax: "know", title: "The Stopped Clock",
+      s: "You glance at a stopped clock that happens to show the right time, and you believe it is three o’clock. It is three o’clock.",
+      ask: "Do you know the time?",
+      why: "A Gettier-style case, after Bertrand Russell and Edmund Gettier: a true belief reached by luck. Your answer shows whether you think knowledge needs a rational guarantee, a reliable link, a practical standard, or something close to certainty.",
+      o: [
+        ["No. Knowledge needs reasons that guarantee the truth, and you had none.", "Foundationalism", { know: -0.8 }],
+        ["Yes. A true belief that guides you correctly is all knowledge ever needs.", "Pragmatism", { know: 0.5, real: 0.2 }],
+        ["No, but a reliable link to the facts, such as a working clock, would have been enough.", "Reliabilism", { know: 0 }],
+        ["No, and by that standard hardly anything we believe counts as knowledge either.", "Skepticism", { know: 0.95 }]
+      ] },
+    { id: "seven", ax: "real", title: "The Number Seven",
+      s: "Imagine a universe without a single thinking being. Seven stones lie on a beach.",
+      ask: "Is there such a thing as the number seven there?",
+      why: "The debate over mathematical objects. Platonists say numbers are discovered, constructivists say mathematics is built, and nominalists and fictionalists deny that numbers exist at all.",
+      o: [
+        ["Yes. Numbers are real and found, like continents, whether or not anyone counts.", "Mathematical Platonism", { real: -0.9, know: -0.3 }],
+        ["Only through the concepts we built. Mathematics is a human tool.", "Constructivism", { real: 0.7 }],
+        ["Only in the stones themselves: seven things, not an extra abstract object.", "Aristotelian realism", { real: -0.35 }],
+        ["No. Numbers are a useful fiction, and “exists” does not apply to them.", "Fictionalism", { real: 0.9, know: 0.2 }]
+      ] },
+    { id: "door", ax: "duty", title: "The Visitor at the Door",
+      s: "A friend is hiding in your house from someone violent. The pursuer knocks and asks whether your friend is inside.",
+      ask: "Do you lie?",
+      why: "Immanuel Kant’s “murderer at the door” and Benjamin Constant’s objection. It tests absolute rules against outcomes, with virtue ethicists and rights theorists in between.",
+      o: [
+        ["Yes. Protecting a life matters more than any rule about honesty.", "Consequentialism", { duty: 0.8 }],
+        ["No. I may refuse to answer, but a lie corrupts me and the trust others rely on.", "Kantian duty", { duty: -0.9 }],
+        ["Yes, as a good person would, and feel the weight of it. No rule decides this.", "Virtue ethics", { duty: -0.1, good: -0.3 }],
+        ["Yes. Honesty is owed to those who deal fairly, and the pursuer gave up that claim.", "Rights and forfeiture", { duty: -0.3, good: -0.2 }]
+      ] },
+    { id: "progress", ax: "good", title: "Looking Back",
+      s: "Almost every past society accepted practices we now think terrible. A visitor from the future might say the same about us.",
+      ask: "Were people in the past mistaken, or just different?",
+      why: "The argument from moral progress and its rivals. Realists treat progress as discovery, relativists as a change of standards, and others as a way of explaining how moral views shift.",
+      o: [
+        ["Mistaken. Moral progress is real discovery, like progress in science.", "Moral realism", { good: -0.85 }],
+        ["Different. Our standards changed, and “progress” is judged by our current standards.", "Relativism", { good: 0.9, real: 0.3 }],
+        ["Mistaken, because we learned more facts about suffering and consequences while our basic values stayed put.", "Naturalist realism", { good: -0.35, know: 0.2 }],
+        ["Neither. Moral talk is a tool that evolves, and “mistaken” is a verdict we use to rally others.", "Expressivism", { good: 0.7 }]
+      ] },
+    { id: "boulder", ax: "mean", title: "The Contented Boulder",
+      s: "Sisyphus pushes a boulder up a hill forever. Now suppose the gods rewire him so that he loves the work.",
+      ask: "Is his life meaningful?",
+      why: "Camus’s Myth of Sisyphus, and Richard Taylor’s twist of a contented Sisyphus. It asks whether meaning needs worthwhile ends, only that someone cares, or an act of revolt.",
+      o: [
+        ["No. Meaning needs a worthwhile purpose, and love of pointless labor does not supply one.", "Objective meaning", { mean: -0.7, good: -0.3 }],
+        ["Yes. If he loves it and it fills his life, that is all meaning could be.", "Subjectivism about meaning", { mean: 0.85 }],
+        ["Only if the work connects to something beyond him: other people, a cause, or God.", "Meaning from beyond the self", { mean: -0.4 }],
+        ["He must imagine himself happy. Meaning lives in the revolt, not in the contentment.", "Absurdism", { mean: 0.5, will: -0.3 }]
       ] }
   ],
 
