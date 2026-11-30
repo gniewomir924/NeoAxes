@@ -108,7 +108,7 @@
     var geo = [];
     for (var j = 0; j < n; j++) {
       var v = vals[j], p = pls[j] || 0, hj = hvv ? hvv[j] || 0 : (o.hot === j ? 1 : 0), breathe = o.plain ? 0 : Math.sin(t * 0.0012 + j * 1.1) * 0.016;
-      var L = R * (0.2 + 0.8 * (v + 1) / 2) * (1 + 0.05 * hj) * (1 + breathe + p * 0.05) * (gr[j] == null ? 1 : gr[j]);
+      var L = R * (0.2 + 0.8 * (v + 1) / 2) * (1 + breathe) * (gr[j] == null ? 1 : gr[j]);
       var ang = -PI / 2 + j * step + rot + (ln[j] || 0) + (wb[j] || 0) + (o.plain ? 0 : Math.sin(t * 0.0009 + j * 1.3) * 0.022);
       geo.push({ L: L, w: L * 0.34, ang: ang });
     }
@@ -205,7 +205,7 @@
 
   /* ---------- the swarm: a cloud of light that forms the flower, flows along its petals and reacts to everything ---------- */
   function swarmInit() {
-    SN = calm ? 0 : (W < 820 ? 250 : 500);
+    SN = calm ? 0 : (W < 820 ? 900 : 2200);
     sx = new Float32Array(SN); sy = new Float32Array(SN); svx = new Float32Array(SN); svy = new Float32Array(SN);
     shu = new Float32Array(SN); shv = new Float32Array(SN); sph = new Float32Array(SN); sup = new Float32Array(SN); skd = new Uint8Array(SN); sax = new Uint8Array(SN);
     var n0 = Math.floor(SN * 0.82), n1 = Math.floor(SN * 0.09);
@@ -224,12 +224,12 @@
       var dx = sx[i] - x, dy = sy[i] - y, d = Math.sqrt(dx * dx + dy * dy) + 1;
       if (d < 340) { var f = Math.pow(1 - d / 340, 1.4) * s; svx[i] += dx / d * f + (Math.random() - 0.5) * f * 0.3; svy[i] += dy / d * f + (Math.random() - 0.5) * f * 0.3; }
     }
-    var fd = Math.hypot(pl.cx - x, pl.cy - y) + 1; if (fd < pl.R * 2.5) { fv.x += (pl.cx - x) / fd * Math.min(3, s * 0.5); fv.y += (pl.cy - y) / fd * Math.min(3, s * 0.5); }
+    var fd = Math.hypot(pl.cx - x, pl.cy - y) + 1; if (false) { fv.x += (pl.cx - x) / fd * Math.min(3, s * 0.5); fv.y += (pl.cy - y) / fd * Math.min(3, s * 0.5); }
   }
   /** pa: how present the swarm is (full on the intro and results, softer behind the quiz). na: axis nearest the cursor. */
   function swarmStep(t, pa, na) {
     if (!sx) swarmInit(); if (!SN) return;
-    var cx = pl.cx, cy = pl.cy, R = pl.R, hasM = mouse.x > -900, RAD = Math.max(80, Math.min(140, R * 0.45)), RAD2 = RAD * RAD, HR = RAD * 1.9, NR2 = RAD2 * 0.8, lastA = -1, nc = 0;
+    var cx = pl.cx, cy = pl.cy, R = pl.R, hasM = mouse.x > -900, RAD = Math.max(130, Math.min(270, R * 0.72)), RAD2 = RAD * RAD, HR = RAD * 1.9, NR2 = RAD2 * 0.8, lastA = -1, nc = 0;
     ctx.lineCap = "round";
     for (var i = 0; i < SN; i++) {
       var kd = skd[i], a = sax[i], hx, hy, al, k0, damp, x = sx[i], y = sy[i], vx = svx[i], vy = svy[i];
@@ -247,7 +247,7 @@
       }
       if (hold) k0 *= 0.15;
       vx += (hx - x) * k0; vy += (hy - y) * k0;
-      vx += Math.sin(y * 0.011 + t * 0.0006 + sph[i]) * 0.012; vy += Math.cos(x * 0.011 + t * 0.0005 + sph[i]) * 0.012;
+      vx += Math.sin(y * 0.011 + t * 0.0006 + sph[i]) * 0.035; vy += Math.cos(x * 0.011 + t * 0.0005 + sph[i]) * 0.035;
       if (hasM) {
         var dx = x - mouse.x, dy = y - mouse.y, d2 = dx * dx + dy * dy;
         if (hold) {
@@ -255,23 +255,23 @@
           var hd = Math.sqrt(d2) + 0.5; if (hd < HR) { var hf = (1 - hd / HR) * Math.min(1, hd / 24); vx += (-dx / hd * 2.6 - dy / hd * 1.4) * hf; vy += (-dy / hd * 2.6 + dx / hd * 1.4) * hf; }
         } else if (d2 < RAD2) {
           /* moving the cursor: particles are pushed away, dragged along and swirled */
-          var d = Math.sqrt(d2) + 0.5, f = 1 - d / RAD; f *= f; vx += dx / d * f * 0.9; vy += dy / d * f * 0.9;
+          var d = Math.sqrt(d2) + 0.5, f = 1 - d / RAD; f *= f; vx += dx / d * f * 3.2 + pv.x * f * 0.12 - dy / d * f * 0.12; vy += dy / d * f * 3.2 + pv.y * f * 0.12 + dx / d * f * 0.12;
         }
       }
-      vx *= damp; vy *= damp; var sp2 = vx * vx + vy * vy; if (sp2 > 16) { var sc = 4 / Math.sqrt(sp2); vx *= sc; vy *= sc; sp2 = 16; }
+      vx *= damp; vy *= damp; var sp2 = vx * vx + vy * vy; if (sp2 > 256) { var sc = 16 / Math.sqrt(sp2); vx *= sc; vy *= sc; sp2 = 256; }
       x += vx; y += vy; sx[i] = x; sy[i] = y; svx[i] = vx; svy[i] = vy;
       var spd = Math.sqrt(sp2), pp = pulse[a], alpha = Math.min(1, (0.28 + spd * 0.16) * al * pa * (1 + pp * 0.9)), size = (kd === 0 ? 1.8 : 1) + Math.min(2.4, spd * 0.35) + pp * 1.2;
       if (alpha < 0.02) continue;
       if (a !== lastA) { ctx.fillStyle = COL[a]; ctx.strokeStyle = COL[a]; lastA = a; }
       ctx.globalAlpha = alpha;
       /* every 5th petal particle is a white sparkle so it reads against its own colour */
-      if (kd === 0 && i % 12 === 0) { ctx.fillStyle = ctx.strokeStyle = "#ffffff"; ctx.globalAlpha = Math.min(1, al * pa * 1.2); size += 0.6; lastA = -1; }
-      if (spd > 8) { ctx.lineWidth = size * 0.8; ctx.beginPath(); ctx.moveTo(x - vx * 2.5, y - vy * 2.5); ctx.lineTo(x, y); ctx.stroke(); } else ctx.fillRect(x - size / 2, y - size / 2, size, size);
+      if (kd === 0 && i % 5 === 0) { ctx.fillStyle = ctx.strokeStyle = "#ffffff"; ctx.globalAlpha = Math.min(1, al * pa * 1.2); size += 0.6; lastA = -1; }
+      if (spd > 1.8) { ctx.lineWidth = size * 0.8; ctx.beginPath(); ctx.moveTo(x - vx * 2.5, y - vy * 2.5); ctx.lineTo(x, y); ctx.stroke(); } else ctx.fillRect(x - size / 2, y - size / 2, size, size);
       if (hasM && nc < 72 && (x - mouse.x) * (x - mouse.x) + (y - mouse.y) * (y - mouse.y) < NR2) nearIx[nc++] = i;
     }
     ctx.globalAlpha = 1;
     /* constellation: threads between neighbouring particles around the cursor */
-    if (false) {
+    if (nc > 1) {
       ctx.lineWidth = 0.7; var drawn = 0;
       for (var p = 0; p < nc && drawn < 140; p++) for (var q = p + 1; q < nc && drawn < 140; q++) {
         var ia = nearIx[p], ib = nearIx[q], ex = sx[ia] - sx[ib], ey = sy[ia] - sy[ib], e2 = ex * ex + ey * ey;
@@ -292,7 +292,7 @@
     var target = place();
     /* the whole flower moves: it drifts toward the cursor, is carried by its momentum and shoved by clicks, then springs home */
     var bdx = mouse.x - target.cx, bdy = mouse.y - target.cy, p2 = !calm && mouse.x > -900 ? Math.max(0, 1 - Math.hypot(bdx, bdy) / (target.R * 2.4)) : 0, lim = target.R * 0.25;
-    fv.x = (fv.x + pv.x * 0.08 * p2 - fo.x * 0.05) * 0.88; fv.y = (fv.y + pv.y * 0.08 * p2 - fo.y * 0.05) * 0.88;
+    fv.x = (fv.x + 0 - fo.x * 0.05) * 0.88; fv.y = (fv.y +  0 - fo.y * 0.05) * 0.88;
     fo.x = Math.max(-lim, Math.min(lim, fo.x + fv.x)); fo.y = Math.max(-lim, Math.min(lim, fo.y + fv.y));
     target.cx += bdx * 0.09 * p2 + fo.x; target.cy += bdy * 0.09 * p2 + fo.y; target.R *= 1 + 0.06 * p2;
     if (!pl) pl = { cx: target.cx, cy: target.cy, R: target.R, a: target.a };
@@ -317,7 +317,7 @@
     var angV = md > 8 ? (pvx * -Math.sin(ma) + pvy * Math.cos(ma)) / md : 0;
     if (calm) { spinAng = 0; spinV = 0; }
     else { var home = Math.round(spinAng / TWO) * TWO; spinV = (spinV + (home - spinAng) * 0.006) * 0.965; spinAng += spinV; if (Math.abs(spinV) < 0.0003 && Math.abs(home - spinAng) < 0.002) { spinAng -= home; spinV = 0; } }
-    var rot = (calm || st.screen === "quiz" ? 0 : Math.sin(t * 0.0002) * 0.05 + (mouse.x > -900 ? ((mouse.x - pl.cx) / Math.max(W, 1)) * 0.06 : 0)) + spinAng; rotTot = rot;
+    var rot = (calm || st.screen === "quiz" ? 0 : Math.sin(t * 0.0002) * 0.05) + spinAng; rotTot = rot;
     /* ripples travelling from petal to petal; an idle one now and then invites a touch */
     for (var wv = waves.length - 1; wv >= 0; wv--) {
       var wave = waves[wv], left = 0;
@@ -340,16 +340,16 @@
     ctx.globalCompositeOperation = "source-over";
     /* petals lean toward the cursor and sway in its wake */
     for (var l = 0; l < NA; l++) {
-      var an = -PI / 2 + l * TWO / NA, df = ma - an - rotTot; df = Math.atan2(Math.sin(df), Math.cos(df)); lean[l] += (df * 0.22 * prox - lean[l]) * 0.12;
+      var an = -PI / 2 + l * TWO / NA, df = ma - an - rotTot; df = Math.atan2(Math.sin(df), Math.cos(df)); lean[l] += (df * 0 * prox - lean[l]) * 0.12;
       var kick = !calm && md > pl.R * 0.25 && md < pl.R * 1.35 ? angV * Math.exp(-df * df / 0.35) * 0.9 : 0;
-      wobv[l] = (wobv[l] + kick - wob[l] * 0.06) * 0.9; wob[l] = Math.max(-0.4, Math.min(0.4, wob[l] + wobv[l]));
+      wobv[l] = (wobv[l] - wob[l] * 0.06) * 0.9; wob[l] = Math.max(-0.4, Math.min(0.4, wob[l] + wobv[l]));
     }
     /* what is under the cursor: a petal, or the core */
     var h = -1; if (live) h = drag !== null ? drag : pickAt(mouse.x, mouse.y);
     var coreNow = live && drag === null && mouse.x > -900 && md < pl.R * CORE;
     for (var hi = 0; hi < NA; hi++) hv[hi] += ((h === hi ? 1 : 0) - hv[hi]) * (calm ? 1 : 0.2);
     var tpx = !calm && mouse.x > -900 ? Math.max(-1, Math.min(1, dx0 / (pl.R * 2))) : 0, tpy = !calm && mouse.x > -900 ? Math.max(-1, Math.min(1, dy0 / (pl.R * 2))) : 0;
-    par.x += (tpx * pl.R * 0.05 - par.x) * 0.08; par.y += (tpy * pl.R * 0.05 - par.y) * 0.08;
+    par.x += (tpx * 0 - par.x) * 0.08; par.y += (tpy *  0 - par.y) * 0.08;
     var nearAxis = ((Math.round((ma - rotTot + PI / 2) / (TWO / NA)) % NA) + NA) % NA;
     drawFlower(ctx, pl.cx, pl.cy, pl.R, cur, { alpha: Math.min(1, pl.a + flash * (st.screen === "quiz" ? 0.08 : 0.3)), pulse: pulse, dim: lv.dim, hot: h, hv: hv, rot: rot, lean: lean, wob: wob, grow: grow, par: par, names: live ? names : null, lblAll: st.screen === "intro" && pl.R >= 110, flash: flash, geoOut: geoOut, t: t });
     /* ambient pollen, drawn to the cursor when near */
@@ -357,7 +357,7 @@
     ctx.globalCompositeOperation = "lighter";
     swarmStep(t, Math.min(1, 0.35 + pl.a * 0.9), nearAxis);
     /* cursor ribbon: a fading comet tail tinted by the petal you are nearest to */
-    if (false && (!trail.length || Math.hypot(mouse.x - trail[trail.length - 1].x, mouse.y - trail[trail.length - 1].y) > 3)) trail.push({ x: mouse.x, y: mouse.y, c: nearAxis, l: 1 });
+    if (!calm && mouse.x > -900 && md < pl.R * 2.2 && (!trail.length || Math.hypot(mouse.x - trail[trail.length - 1].x, mouse.y - trail[trail.length - 1].y) > 3)) trail.push({ x: mouse.x, y: mouse.y, c: nearAxis, l: 1 });
     for (var tq = trail.length - 1; tq >= 0; tq--) { var tr0 = trail[tq]; tr0.l -= 0.05; if (tr0.l <= 0) { trail.splice(tq, 1); continue; } ctx.fillStyle = rgba(tr0.c, tr0.l * 0.4); ctx.beginPath(); ctx.arc(tr0.x, tr0.y, 1 + 5 * tr0.l, 0, TWO); ctx.fill(); }
     /* shockwaves from clicks */
     for (var sk = shocks.length - 1; sk >= 0; sk--) {
