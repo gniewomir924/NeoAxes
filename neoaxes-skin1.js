@@ -378,7 +378,7 @@
   var WORDS = ["Strongly disagree", "Disagree", "Neutral or unsure", "Agree", "Strongly agree"];
   function q(s, r) { return (r || document).querySelector(s); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-  function label() { return st.mode === "quick" ? "quick" : DEEP ? (st.nxStd ? "standard" : "deep") : "full"; }
+  function label() { return st.mode === "quick" ? "quick" : st.mode === "standard" ? "standard" : "long"; }
   function btn(t, k, primary) { var b = document.createElement("button"); b.className = "btn small" + (primary ? " primary" : ""); b.setAttribute("data-nx", k); b.textContent = t; return b; }
   function stdOrder() {
     var by = {}, pool = ITEMS.slice(0, STD).map(function (i) { by[i.id] = i; return i.id; }), out = [], last = null;
@@ -487,15 +487,12 @@
 
   /* ----- screen patches ----- */
   function intro() {
-    var m = q(".modes"); if (!m || m.dataset.nx || !DEEP) return; m.dataset.nx = "1";
-    var bs = m.querySelectorAll("[data-action=start]"); bs[0].textContent = "Deep reading · " + ITEMS.length + " statements"; bs[0].classList.remove("primary");
-    var b = btn("Standard reading · " + STD + " statements", "std", true); b.className = "btn primary"; m.insertBefore(b, bs[0]);
-    var n = q(".mode-note"); if (n) n.textContent = "Quick takes about four minutes, standard about eight, and deep about fifteen with the tightest margins. Answer on instinct. Neutral means you hold a middle view. Skip means you would rather not say.";
+    /* Reading modes are rendered by the main app; do not inject legacy buttons. */
   }
   function results() {
     var ey = q(".res-head .eyebrow");
     if (ey && !st.view && DEEP) ey.textContent = ey.textContent.replace(/ of \d+ statements answered · \w+ reading/, function () {
-      var tot = st.mode === "quick" ? ITEMS.filter(function (i) { return i.quick; }).length : st.nxStd ? STD : ITEMS.length;
+      var tot = st.mode === "quick" ? ITEMS.filter(function (i) { return i.quick; }).length : st.mode === "standard" ? ITEMS.filter(function (i) { return i.standard; }).length : ITEMS.length;
       return " of " + tot + " statements answered · " + label() + " reading";
     });
     var p = q('.nx-hero [data-nx="save"]'); if (!p || q('[data-nx="png"]')) return;
