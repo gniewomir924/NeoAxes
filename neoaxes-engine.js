@@ -1,4 +1,4 @@
-g/* NeoAxes engine. Pure functions, no DOM. Works for any number of axes, in the browser and in Node. */
+/* NeoAxes engine. Pure functions, no DOM. Works for any number of axes, in the browser and in Node. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.NeoAxesScoring = factory();
