@@ -461,7 +461,7 @@
   new MutationObserver(run).observe(app, { childList: true }); run();
 })();
 
-/* ---------- Atlas: 20 traditions with movements, figures and both sides of the argument ---------- */
+/* ---------- Atlas: expanded traditions with movements, figures and both sides of the argument ---------- */
 (function () {
   "use strict";
   var N = window.__neoaxes, S = window.NeoAxesScoring;
@@ -480,12 +480,12 @@
     {"id":"leftcom","name":"Left Communist","v":[0.95,0.55,-0.48,-0.7,0.25,0.88],"desc":"A current of communism critical of both capitalism and party-state models, emphasising workers' councils and independent working-class political action."},
     {"id":"ancom","name":"Anarcho-Communist","v":[1,0.62,-0.98,-0.68,0.45,0.96],"desc":"A stateless communist tradition advocating common ownership, voluntary association and federations of self-governing communities."},
     {"id":"demsoc","name":"Democratic Socialist","v":[0.82,0.62,-0.45,-0.45,0.28,0.12],"desc":"A democratic socialist tradition seeking a more egalitarian economy and substantial social ownership through pluralist democracy, civil liberties and electoral or participatory politics."},
-    {"id":"natsynd","name":"National Syndicalist","v":[0.58,-0.68,0.72,0.92,-0.12,0.88],"desc":"A nationalist, corporatist current that proposes organising economic life through occupational or syndical bodies rather than liberal class politics; historically associated with authoritarian movements."},
-    {"id":"falang","name":"Falangist","v":[0.52,-0.82,0.88,0.94,-0.18,0.92],"desc":"A Spanish national-syndicalist tradition combining authoritarian nationalism, social Catholic influences and corporatist economic organisation; its historical form was tied to dictatorship."},
-    {"id":"strasser","name":"Strasserist","v":[0.86,-0.78,0.88,0.98,-0.12,0.96],"desc":"A tendency associated with the Strasser brothers that used anti-finance and anti-capitalist rhetoric within an intensely nationalist and authoritarian far-right framework."},
-    {"id":"natbol","name":"National Bolshevik","v":[0.9,-0.35,0.88,0.98,-0.12,0.96],"desc":"A heterogeneous current combining state-socialist or communist economic themes with radical nationalism and strong central authority; its groups and meanings vary by period and country."},
-    {"id":"integral","name":"Integralist","v":[0.42,-0.9,0.88,0.82,-0.2,0.78],"desc":"A family of traditionalist, often Catholic-influenced nationalist movements favouring an organic social order and corporatist institutions; the term covers distinct national movements."},
-    {"id":"peronist","name":"Classical Peronist","v":[0.58,-0.3,0.52,0.62,-0.05,0.55],"desc":"The original Peronist synthesis of labour rights, economic nationalism, social justice and a strong executive; Peronism later developed into a broad and internally diverse movement."}
+    {"id":"natsynd","name":"National Syndicalist","v":[0.58,-0.68,0.72,0.92,-0.12,0.88],"desc":"A Third Position current: a nationalist, corporatist tradition proposing to organise economic life through occupational or syndical bodies rather than liberal class politics; historically associated with authoritarian movements."},
+    {"id":"falang","name":"Falangist","v":[0.52,-0.82,0.88,0.94,-0.18,0.92],"desc":"A Spanish national-syndicalist tradition often grouped within the historical Third Position family, combining authoritarian nationalism, social Catholic influences and corporatist economic organisation; its historical form was tied to dictatorship."},
+    {"id":"strasser","name":"Strasserist","v":[0.86,-0.78,0.88,0.98,-0.12,0.96],"desc":"A Nazi-era tendency sometimes placed within Third Position histories, associated with the Strasser brothers and anti-finance rhetoric within an intensely nationalist and authoritarian far-right framework."},
+    {"id":"natbol","name":"National Bolshevik","v":[0.9,-0.35,0.88,0.98,-0.12,0.96],"desc":"A heterogeneous current often grouped with Third Position politics, combining state-socialist or communist economic themes with radical nationalism and strong central authority; its groups and meanings vary by period and country."},
+    {"id":"integral","name":"Integralist","v":[0.42,-0.9,0.88,0.82,-0.2,0.78],"desc":"A family of traditionalist, often Catholic-influenced nationalist movements sometimes discussed alongside Third Position currents, favouring an organic social order and corporatist institutions; the term covers distinct national movements."},
+    {"id":"peronist","name":"Classical Peronist","v":[0.58,-0.3,0.52,0.62,-0.05,0.55],"desc":"The original Peronist synthesis, often described by its proponents as Third Positionist, of labour rights, economic nationalism, social justice and a strong executive; Peronism later developed into a broad and internally diverse movement."}
   ];
   var TRAD = {
     socdem: { m: ["Nordic social democracy", "Post-war welfare states", "Labour and social-democratic parties"], f: ["Eduard Bernstein", "Clement Attlee", "Willy Brandt", "Olof Palme"], v: "Markets work best alongside strong public services, strong unions and redistribution, with change won through elections rather than revolution.", c: "From the left: it manages capitalism instead of replacing it. From the right: high taxes and spending can slow growth and build dependency." },
