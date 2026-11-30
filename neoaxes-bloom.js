@@ -205,10 +205,10 @@
 
   /* ---------- the swarm: a cloud of light that forms the flower, flows along its petals and reacts to everything ---------- */
   function swarmInit() {
-    SN = calm ? 0 : (W < 820 ? 420 : 960);
+    SN = calm ? 0 : (W < 820 ? 900 : 2200);
     sx = new Float32Array(SN); sy = new Float32Array(SN); svx = new Float32Array(SN); svy = new Float32Array(SN);
     shu = new Float32Array(SN); shv = new Float32Array(SN); sph = new Float32Array(SN); sup = new Float32Array(SN); skd = new Uint8Array(SN); sax = new Uint8Array(SN);
-    var n0 = Math.floor(SN * 0.7), n1 = Math.floor(SN * 0.14);
+    var n0 = Math.floor(SN * 0.82), n1 = Math.floor(SN * 0.09);
     for (var i = 0; i < SN; i++) {
       shu[i] = Math.random(); shv[i] = Math.random() * 2 - 1; sup[i] = shu[i];
       if (i < n0) { skd[i] = 0; sph[i] = Math.random() * TWO; sax[i] = Math.min(NA - 1, Math.floor(i * NA / n0)); }
@@ -229,7 +229,7 @@
   /** pa: how present the swarm is (full on the intro and results, softer behind the quiz). na: axis nearest the cursor. */
   function swarmStep(t, pa, na) {
     if (!sx) swarmInit(); if (!SN) return;
-    var cx = pl.cx, cy = pl.cy, R = pl.R, hasM = mouse.x > -900, RAD = Math.max(110, Math.min(230, R * 0.6)), RAD2 = RAD * RAD, HR = RAD * 1.9, NR2 = RAD2 * 0.8, lastA = -1, nc = 0;
+    var cx = pl.cx, cy = pl.cy, R = pl.R, hasM = mouse.x > -900, RAD = Math.max(130, Math.min(270, R * 0.72)), RAD2 = RAD * RAD, HR = RAD * 1.9, NR2 = RAD2 * 0.8, lastA = -1, nc = 0;
     ctx.lineCap = "round";
     for (var i = 0; i < SN; i++) {
       var kd = skd[i], a = sax[i], hx, hy, al, k0, damp, x = sx[i], y = sy[i], vx = svx[i], vy = svy[i];
@@ -255,15 +255,17 @@
           var hd = Math.sqrt(d2) + 0.5; if (hd < HR) { var hf = (1 - hd / HR) * Math.min(1, hd / 24); vx += (-dx / hd * 2.6 - dy / hd * 1.4) * hf; vy += (-dy / hd * 2.6 + dx / hd * 1.4) * hf; }
         } else if (d2 < RAD2) {
           /* moving the cursor: particles are pushed away, dragged along and swirled */
-          var d = Math.sqrt(d2) + 0.5, f = 1 - d / RAD; f *= f; vx += dx / d * f * 1.8 + pv.x * f * 0.12 - dy / d * f * 0.12; vy += dy / d * f * 1.8 + pv.y * f * 0.12 + dx / d * f * 0.12;
+          var d = Math.sqrt(d2) + 0.5, f = 1 - d / RAD; f *= f; vx += dx / d * f * 3.2 + pv.x * f * 0.12 - dy / d * f * 0.12; vy += dy / d * f * 3.2 + pv.y * f * 0.12 + dx / d * f * 0.12;
         }
       }
       vx *= damp; vy *= damp; var sp2 = vx * vx + vy * vy; if (sp2 > 256) { var sc = 16 / Math.sqrt(sp2); vx *= sc; vy *= sc; sp2 = 256; }
       x += vx; y += vy; sx[i] = x; sy[i] = y; svx[i] = vx; svy[i] = vy;
-      var spd = Math.sqrt(sp2), pp = pulse[a], alpha = Math.min(1, (0.28 + spd * 0.16) * al * pa * (1 + pp * 0.9)), size = 1 + Math.min(2.4, spd * 0.35) + pp * 1.2;
+      var spd = Math.sqrt(sp2), pp = pulse[a], alpha = Math.min(1, (0.28 + spd * 0.16) * al * pa * (1 + pp * 0.9)), size = (kd === 0 ? 1.8 : 1) + Math.min(2.4, spd * 0.35) + pp * 1.2;
       if (alpha < 0.02) continue;
       if (a !== lastA) { ctx.fillStyle = COL[a]; ctx.strokeStyle = COL[a]; lastA = a; }
       ctx.globalAlpha = alpha;
+      /* every 5th petal particle is a white sparkle so it reads against its own colour */
+      if (kd === 0 && i % 5 === 0) { ctx.fillStyle = ctx.strokeStyle = "#ffffff"; ctx.globalAlpha = Math.min(1, al * pa * 1.2); size += 0.6; lastA = -1; }
       if (spd > 1.8) { ctx.lineWidth = size * 0.8; ctx.beginPath(); ctx.moveTo(x - vx * 2.5, y - vy * 2.5); ctx.lineTo(x, y); ctx.stroke(); } else ctx.fillRect(x - size / 2, y - size / 2, size, size);
       if (hasM && nc < 72 && (x - mouse.x) * (x - mouse.x) + (y - mouse.y) * (y - mouse.y) < NR2) nearIx[nc++] = i;
     }
