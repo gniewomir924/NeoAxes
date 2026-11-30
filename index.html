@@ -27,10 +27,10 @@ body{margin:0;background:radial-gradient(1200px 700px at 78% -10%,#0d1030 0%,tra
 .sig{display:block;overflow:visible}.sig.glow{filter:drop-shadow(0 0 6px rgba(150,160,255,.5))}
 h1,h2,h3{font-family:var(--font-display);letter-spacing:-.03em;margin:0}
 .eyebrow{font:500 var(--t-xs)/1 var(--font-mono);text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:0 0 1rem}
-.word{font-size:clamp(3.4rem,11vw,7.4rem);line-height:.92;font-weight:800;background:linear-gradient(100deg,var(--c-ECON),var(--c-NAT),var(--c-ECOL),var(--c-LIB),var(--c-INST),var(--c-CULT),var(--c-TECH),var(--c-ECON));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:drift 16s linear infinite}
+.word{font-size:clamp(2.2rem,9vw,4.8rem);font-size:min(13cqi,5.4rem);line-height:.92;padding:0 .1em .08em 0;font-weight:800;background:linear-gradient(100deg,var(--c-ECON),var(--c-NAT),var(--c-ECOL),var(--c-LIB),var(--c-INST),var(--c-CULT),var(--c-TECH),var(--c-ECON));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:drift 16s linear infinite}
 .word.small{font-size:clamp(2.2rem,6vw,3.6rem)}
 @keyframes drift{to{background-position:300% 0}}
-.intro{max-width:600px;padding-top:clamp(.5rem,4vh,3rem)}
+.intro{container-type:inline-size;max-width:600px;padding-top:clamp(.5rem,4vh,3rem)}
 .lede{font-size:clamp(1.05rem,2.2vw,1.3rem);color:#c9cee6;max-width:34em;margin:1.2rem 0 1.8rem}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
 .mode{position:relative;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:1rem 1rem 1.1rem;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));backdrop-filter:blur(12px);transition:transform .25s,border-color .25s,box-shadow .25s;display:flex;flex-direction:column;gap:.15rem}
