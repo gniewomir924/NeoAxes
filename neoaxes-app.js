@@ -40,6 +40,24 @@
     });
     return h + "</svg>";
   }
+  /* portraits: figures/thumbs/<name>.jpg, then figures/<name>.jpg, then initials */
+  function figSlug(n) { return n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function portraits(names) {
+    return '<ul class="figs">' + names.map(function (n) {
+      var ini = n.split(" ").filter(function (w) { return /^[A-ZÀ-Ž]/.test(w); }).map(function (w) { return w.charAt(0); });
+      return '<li><span class="fig" data-ini="' + esc(ini.length > 1 ? ini[0] + ini[ini.length - 1] : ini.join("")) + '"><img src="figures/thumbs/' + figSlug(n) + '.jpg" alt="" loading="lazy" decoding="async"></span><span>' + esc(n) + "</span></li>";
+    }).join("") + "</ul>";
+  }
+  document.addEventListener("error", function (e) {
+    var img = e.target; if (!img.parentNode || img.parentNode.className !== "fig") return;
+    if (img.src.indexOf("/thumbs/") >= 0) img.src = img.src.replace("/thumbs/", "/"); else img.remove();
+  }, true);
+  var figCss = document.createElement("style");
+  figCss.textContent = ".figs{list-style:none;margin:.5rem 0 1rem;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:.8rem}.figs li{text-align:center;font-size:.76rem;line-height:1.25}" +
+    ".fig{position:relative;display:block;aspect-ratio:3/4;margin-bottom:.35rem;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:rgba(255,255,255,.05)}" +
+    ".fig::before{content:attr(data-ini);position:absolute;inset:0;display:grid;place-items:center;font:800 1.2rem var(--font-display);color:var(--muted)}.fig img{position:relative;width:100%;height:100%;object-fit:cover;object-position:50% 20%}";
+  document.head.appendChild(figCss);
+
   function setScreen(s) { st.screen = s; document.body.dataset.screen = s; window.scrollTo(0, 0); }
 
   /* ---------- intro ---------- */
@@ -157,7 +175,7 @@
     return ms.map(function (m, k) {
       var t = TRAD[m.id] || {}, close = pctText(m.closeness);
       return '<details class="trad"' + (k === 0 && ms.length < 6 ? " open" : "") + '><summary><span class="tn">' + esc(m.name) + '</span><span class="tbar"><i style="width:' + close + '%"></i></span><span class="tp">' + close + "%</span></summary>" +
-        '<div class="tbody"><p>' + esc(m.desc) + "</p>" + (t.m ? '<p><b>Movements:</b> ' + t.m.map(esc).join(" · ") + "</p>" : "") + (t.f ? '<p><b>Associated figures:</b> ' + t.f.map(esc).join(" · ") + "</p>" : "") +
+        '<div class="tbody"><p>' + esc(m.desc) + "</p>" + (t.m ? '<p><b>Movements:</b> ' + t.m.map(esc).join(" · ") + "</p>" : "") + (t.f ? '<p><b>Associated figures:</b></p>' + portraits(t.f) : "") +
         (t.v ? '<p><b>What supporters emphasise:</b> ' + esc(t.v) + "</p>" : "") + (t.c ? '<p><b>What critics say:</b> ' + esc(t.c) + "</p>" : "") +
         (m.gaps.length ? '<p class="gap"><b>Biggest differences from you:</b> ' + m.gaps.slice(0, 2).map(function (g) { var ax = M.axes.filter(function (x) { return x.id === g.axis; })[0]; return esc(ax.name) + " (" + (g.gap > 0 ? "you are more " + ax.right.toLowerCase() : "you are more " + ax.left.toLowerCase()) + ")"; }).join(", ") + ".</p>" : "") + "</div></details>";
     }).join("");
