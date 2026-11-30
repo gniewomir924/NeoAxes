@@ -1,6 +1,4 @@
-/* NeoAxes bloom: a living, playable flower (one layered petal per axis). Pollen, sparks, sound, what-if bending, share card, replay.
-   v3: particle swarm that reacts to the cursor, whole-flower drift + momentum, hold-to-attract vortex, present during the quiz.
-   v2: bloom-in, parallax depth, petal wake physics, sector wedge + curved axis names, aura profile, radar comet, ripples, core burst, spin, cursor ribbon. */
+/* NeoAxes bloom: a living, playable flower (one layered petal per axis). Pollen, sparks, sound, what-if bending, share card, replay. */
 (function () {
   "use strict";
   var N = window.__neoaxes; if (!N) return;
@@ -48,37 +46,10 @@
   /* ---------- the flower ---------- */
   function petal(c, L, w) { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(L * 0.2, -w * 1.1, L * 0.66, -w * 1.15, L, 0); c.bezierCurveTo(L * 0.66, w * 1.15, L * 0.2, w * 1.1, 0, 0); }
   function lg(c, L, col, a0, a1, a2) { var g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, rgba(col, a0)); g.addColorStop(0.55, rgba(col, a1)); g.addColorStop(1, rgba(col, a2)); return g; }
-  function easeBack(u) { u = Math.max(0, Math.min(1, u)); var x = u - 1; return 1 + 2.70158 * x * x * x + 1.70158 * x * x; }
-  function isLive() { return st.screen === "intro" || st.screen === "results"; }
-
-  /** Text bent along the dial. Upper half reads clockwise, lower half counter-clockwise so it is never upside down. */
-  function arcText(c, txt, ang, rad, size, col) {
-    var bottom = Math.sin(ang) > 0.12, str = txt.toUpperCase(), gap = size * 0.18, ws = [], tot = 0, i;
-    c.font = "500 " + size + "px 'DM Mono', monospace"; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = col;
-    for (i = 0; i < str.length; i++) { ws.push(c.measureText(str.charAt(i)).width + gap); tot += ws[i]; }
-    var r = bottom ? rad + size * 0.8 : rad, span = tot / r, a = bottom ? ang + span / 2 : ang - span / 2;
-    for (i = 0; i < str.length; i++) {
-      var half = ws[i] / 2 / r * (bottom ? -1 : 1); a += half;
-      c.save(); c.translate(Math.cos(a) * r, Math.sin(a) * r); c.rotate(a + (bottom ? -PI / 2 : PI / 2)); c.fillText(str.charAt(i), 0, 0); c.restore();
-      a += half;
-    }
-  }
-
-  /** A soft glowing blob through the petal tips: the overall shape of your profile. */
-  function aura(c, geo, n, rot, off) {
-    var pts = geo.map(function (g) { return { x: Math.cos(g.ang) * g.L * 0.94, y: Math.sin(g.ang) * g.L * 0.94 }; });
-    function mid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
-    c.save(); c.translate(off.x, off.y);
-    var m0 = mid(pts[n - 1], pts[0]); c.beginPath(); c.moveTo(m0.x, m0.y);
-    for (var i = 0; i < n; i++) { var m1 = mid(pts[i], pts[(i + 1) % n]); c.quadraticCurveTo(pts[i].x, pts[i].y, m1.x, m1.y); }
-    c.closePath(); c.fillStyle = "rgba(255,255,255,.035)"; c.fill();
-    if (c.createConicGradient) { var cg = c.createConicGradient(-PI / 2 + rot, 0, 0); for (var j = 0; j <= n; j++) cg.addColorStop(j / n, rgba(j % n, 0.8)); c.strokeStyle = cg; } else c.strokeStyle = "rgba(255,255,255,.45)";
-    c.lineWidth = 1.4; c.stroke(); c.restore();
-  }
 
   /** Seven layers per petal; its length shows where you sit between the two poles. */
   function drawFlower(c, cx, cy, R, vals, o) {
-    o = o || {}; var n = vals.length, t = o.t || 0, step = TWO / n, rot = o.rot || 0, pls = o.pulse || [], dim = o.dim || [], ln = o.lean || [], wb = o.wob || [], gr = o.grow || [], hvv = o.hv || null, par = o.par || { x: 0, y: 0 };
+    o = o || {}; var n = vals.length, t = o.t || 0, step = TWO / n, rot = o.rot || 0, pls = o.pulse || [], dim = o.dim || [], ln = o.lean || [];
     c.save(); c.translate(cx, cy); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
     /* dial: rings, spokes, tick crown */
     c.lineWidth = 1;
@@ -87,27 +58,7 @@
     for (var i = 0; i < n; i++) { var sa = -PI / 2 + i * step + rot; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(sa) * R, Math.sin(sa) * R); c.stroke(); }
     c.strokeStyle = "rgba(170,180,230,.2)";
     for (var s = 0; s < n * 6; s++) { var ta = -PI / 2 + s / (n * 6) * TWO + rot, r1 = R * (s % 6 === 0 ? 1.11 : 1.07); c.beginPath(); c.moveTo(Math.cos(ta) * R * 1.04, Math.sin(ta) * R * 1.04); c.lineTo(Math.cos(ta) * r1, Math.sin(ta) * r1); c.stroke(); }
-    /* radar comet: circles the dial and takes the colour of the petal it passes */
-    if (!o.plain && t && !calm) {
-      var head = -PI / 2 + rot + t * 0.0006, sIdx = ((Math.round((head + PI / 2 - rot) / step) % n) + n) % n; c.lineWidth = 2.2;
-      for (var sq = 0; sq < 26; sq++) { c.strokeStyle = rgba(sIdx, 0.55 * (1 - sq / 26)); c.beginPath(); c.arc(0, 0, R, head - (sq + 1) * 0.03, head - sq * 0.03); c.stroke(); }
-      c.lineWidth = 1;
-    }
-    /* axis names bent along the dial: all on the intro, the hovered one elsewhere */
-    if (!o.plain && o.names) for (var lb = 0; lb < n; lb++) {
-      var lh = hvv ? hvv[lb] || 0 : 0, la = o.lblAll ? 0.34 + 0.66 * lh : lh; if (la < 0.04) continue;
-      c.save(); c.globalAlpha *= Math.min(1, la); arcText(c, o.names[lb], -PI / 2 + lb * step + rot, R * 1.2, Math.max(10, Math.min(13, R * 0.045)), rgba(lb, 1)); c.restore();
-    }
     c.globalCompositeOperation = o.plain ? "source-over" : "lighter";
-    /* sector wedge under the hovered petal */
-    if (!o.plain && hvv) for (var hw = 0; hw < n; hw++) {
-      var hh = hvv[hw] || 0; if (hh < 0.02) continue;
-      c.save(); c.rotate(-PI / 2 + hw * step + rot);
-      var wg = c.createRadialGradient(0, 0, 0, 0, 0, R * 1.12); wg.addColorStop(0, rgba(hw, 0)); wg.addColorStop(1, rgba(hw, 0.2 * hh));
-      c.fillStyle = wg; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R * 1.12, -step / 2, step / 2); c.closePath(); c.fill();
-      c.strokeStyle = rgba(hw, 0.75 * hh); c.lineWidth = 2; c.setLineDash([2, 7]); c.lineDashOffset = -t * 0.02; c.beginPath(); c.arc(0, 0, R * 1.15, -step / 2, step / 2); c.stroke(); c.setLineDash([]);
-      c.restore();
-    }
     var geo = [];
     for (var j = 0; j < n; j++) {
       var v = vals[j], p = pls[j] || 0, hotJ = o.hot === j, breathe = o.plain ? 0 : Math.sin(t * 0.0012 + j * 1.1) * 0.016;
@@ -115,12 +66,10 @@
       var ang = -PI / 2 + j * step + rot + (ln[j] || 0) + (o.plain ? 0 : Math.sin(t * 0.0009 + j * 1.3) * 0.022);
       geo.push({ L: L, w: L * 0.34, ang: ang });
     }
-    if (o.geoOut) for (var gq = 0; gq < n; gq++) o.geoOut[gq] = geo[gq];
-    /* back whorl: the wide, faint layer behind everything (drifts against the cursor for depth) */
-    for (var b = 0; b < n; b++) { var gb = geo[b]; c.save(); c.translate(-par.x, -par.y); c.rotate(gb.ang); petal(c, gb.L * 0.88, gb.w * 1.4); c.fillStyle = lg(c, gb.L, b, 0.0, 0.07, dim[b] ? 0.03 : 0.14); c.fill(); c.restore(); }
+    /* back whorl: the wide, faint layer behind everything */
+    for (var b = 0; b < n; b++) { var gb = geo[b]; c.save(); c.rotate(gb.ang); petal(c, gb.L * 0.88, gb.w * 1.4); c.fillStyle = lg(c, gb.L, b, 0.0, 0.07, dim[b] ? 0.03 : 0.14); c.fill(); c.restore(); }
     /* side petals */
-    for (var sd = 0; sd < n; sd++) { var gs = geo[sd]; [-1, 1].forEach(function (sg) { c.save(); c.translate(-par.x * 0.45, -par.y * 0.45); c.rotate(gs.ang + sg * 0.38); petal(c, gs.L * 0.64, gs.w * 0.8); c.fillStyle = lg(c, gs.L * 0.64, sd, 0.0, 0.1, dim[sd] ? 0.05 : 0.26); c.fill(); c.strokeStyle = rgba(sd, dim[sd] ? 0.1 : 0.34); c.lineWidth = 0.8; c.stroke(); c.restore(); }); }
-    if (!o.plain) aura(c, geo, n, rot, { x: -par.x * 0.2, y: -par.y * 0.2 });
+    for (var sd = 0; sd < n; sd++) { var gs = geo[sd]; [-1, 1].forEach(function (sg) { c.save(); c.rotate(gs.ang + sg * 0.38); petal(c, gs.L * 0.64, gs.w * 0.8); c.fillStyle = lg(c, gs.L * 0.64, sd, 0.0, 0.1, dim[sd] ? 0.05 : 0.26); c.fill(); c.strokeStyle = rgba(sd, dim[sd] ? 0.1 : 0.34); c.lineWidth = 0.8; c.stroke(); c.restore(); }); }
     /* main petals */
     for (var m = 0; m < n; m++) {
       var g = geo[m], p2 = pls[m] || 0, d = dim[m], hl = !o.plain && (p2 > 0.04 || o.hot === m || o.glow);
@@ -149,12 +98,7 @@
     /* core and orbiting stamens */
     var cg = c.createRadialGradient(0, 0, 0, 0, 0, R * 0.16); cg.addColorStop(0, "rgba(255,255,255,.98)"); cg.addColorStop(0.35, "rgba(255,255,255,.35)"); cg.addColorStop(1, "rgba(255,255,255,0)");
     c.fillStyle = cg; c.beginPath(); c.arc(0, 0, R * 0.16, 0, TWO); c.fill();
-    if (!o.plain) {
-      var sg2 = c.createLinearGradient(-R * 0.9, 0, R * 0.9, 0); sg2.addColorStop(0, "rgba(255,255,255,0)"); sg2.addColorStop(0.5, "rgba(255,255,255," + (0.3 + 0.3 * (o.flash || 0)) + ")"); sg2.addColorStop(1, "rgba(255,255,255,0)");
-      c.fillStyle = sg2; c.fillRect(-R * 0.9, -0.9, R * 1.8, 1.8);
-    }
     if (!o.plain) for (var k = 0; k < 16; k++) { var sa2 = k / 16 * TWO + t * 0.00028 * (k % 2 ? 1 : -1), sr = R * (0.1 + 0.035 * Math.sin(t * 0.002 + k)); c.fillStyle = rgba(k % n, 0.85); c.beginPath(); c.arc(Math.cos(sa2) * sr, Math.sin(sa2) * sr, 1.5, 0, TWO); c.fill(); }
-    c.restore();
     c.restore();
   }
 
@@ -176,16 +120,9 @@
       if (el) { var r = el.getBoundingClientRect(); if (r.bottom < 150) return { cx: W - 62, cy: 78, R: 44, a: 1, dock: true }; return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, R: Math.min(r.width, r.height) / 2 * 0.86, a: 1, snap: true }; }
     }
     if (scr === "intro") return mob ? { cx: W / 2, cy: H * 0.3, R: Math.min(W * 0.4, H * 0.2), a: 0.6 } : { cx: W * 0.74, cy: H * 0.5, R: Math.min(W * 0.3, H * 0.4), a: 1 };
-    return { cx: W / 2, cy: H * 0.46, R: Math.min(W, H) * 0.46, a: QUIZ_A };
+    return { cx: W / 2, cy: H * 0.46, R: Math.min(W, H) * 0.46, a: 0.17 };
   }
-  /** Where petal i's tip really is on screen: rotation, spin, lean, sway and bloom-in included. */
-  function tipPos(i, p) { var L = p.R * (0.2 + 0.8 * (cur[i] + 1) / 2) * 1.02 * grow[i], an = -PI / 2 + i * TWO / NA + rotTot + lean[i] + wob[i]; return { x: p.cx + Math.cos(an) * L, y: p.cy + Math.sin(an) * L }; }
-  /** Which petal sits under a screen point (-1 for none or the core). */
-  function pickAt(x, y) {
-    if (!pl || !isLive()) return -1; var dx = x - pl.cx, dy = y - pl.cy, d = Math.hypot(dx, dy);
-    if (d >= pl.R * 1.15 || d <= pl.R * CORE) return -1;
-    var deg = (Math.atan2(dy, dx) - rotTot) * 180 / PI + 90; deg = (deg % 360 + 360) % 360; return Math.round(deg / (360 / NA)) % NA;
-  }
+  function tipPos(i, p) { var L = p.R * (0.2 + 0.8 * (cur[i] + 1) / 2) * 1.02, an = -PI / 2 + i * TWO / NA; return { x: p.cx + Math.cos(an) * L, y: p.cy + Math.sin(an) * L }; }
   function spawn(i, p) {
     if (calm || parts.length > 200) return; var n = 12 + Math.floor(Math.random() * 8), ang = -PI / 2 + i * TWO / NA, tp = tipPos(i, p);
     for (var k = 0; k < n; k++) { var a = ang + (Math.random() - 0.5) * 1.1, sp = 0.5 + Math.random() * 2; parts.push({ x: tp.x, y: tp.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, i: i, r: 1 + Math.random() * 2.2 }); }
@@ -193,103 +130,7 @@
   function launch(i) {
     if (calm) { pulse[i] = 1; return; }
     var from = Date.now() - lastPt.t < 500 ? { x: lastPt.x, y: lastPt.y } : { x: W / 2, y: H * 0.86 };
-    sparks.push({ x0: from.x, y0: from.y, i: i, t0: performance.now(), dur: 520, k: Math.abs(((st.last && st.last.v) || 3) - 3) });
-  }
-  /** A pulse that travels petal to petal. mode 0 goes around the flower, mode 1 spreads out both ways from petal o. */
-  function ripple(o, mode, p, gap, snd) {
-    waves.push({ t0: performance.now() - T0, o: o, mode: mode, p: p, gap: gap, f: [] });
-    if (snd && !calm && audio()) for (var i = 0; i < NA; i++) { if (i === o) continue; var cd = Math.min((i - o + NA) % NA, (o - i + NA) % NA); note(i, cur[i], 0.14, ac.currentTime + 0.03 + cd * gap / 1000); }
-  }
-  function shock(x, y, i, delay) { if (calm || !pl) return; shocks.push({ x: x, y: y, i: i, t0: performance.now() + (delay || 0), dur: 1000, max: pl.R * 1.5 }); }
-  /** Click the core: the whole flower rings out, spins and showers pollen. */
-  function burst() {
-    if (!pl) return; flash = Math.min(1, flash + 0.7); ripple(0, 0, 1, 60, false);
-    if (!calm) {
-      blast(pl.cx, pl.cy, 9); spinV += (Math.random() < 0.5 ? -1 : 1) * 0.14; shock(pl.cx, pl.cy, -1, 0); shock(pl.cx, pl.cy, -1, 140);
-      for (var b = 0; b < 36 && parts.length < 320; b++) { var a = b / 36 * TWO + Math.random() * 0.2, sp = 1 + Math.random() * 3.2; parts.push({ x: pl.cx, y: pl.cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, i: b % NA, r: 1 + Math.random() * 2 }); }
-    }
-    if (audio()) { var t0 = ac.currentTime + 0.03; for (var i = 0; i < NA; i++) note(i, cur[i], 0.7, t0 + i * 0.06); }
-  }
-
-  /* ---------- the swarm: a cloud of light that forms the flower, flows along its petals and reacts to everything ---------- */
-  function swarmInit() {
-    SN = calm ? 0 : (W < 820 ? 420 : 960);
-    sx = new Float32Array(SN); sy = new Float32Array(SN); svx = new Float32Array(SN); svy = new Float32Array(SN);
-    shu = new Float32Array(SN); shv = new Float32Array(SN); sph = new Float32Array(SN); sup = new Float32Array(SN); skd = new Uint8Array(SN); sax = new Uint8Array(SN);
-    var n0 = Math.floor(SN * 0.7), n1 = Math.floor(SN * 0.14);
-    for (var i = 0; i < SN; i++) {
-      shu[i] = Math.random(); shv[i] = Math.random() * 2 - 1; sup[i] = shu[i];
-      if (i < n0) { skd[i] = 0; sph[i] = Math.random() * TWO; sax[i] = Math.min(NA - 1, Math.floor(i * NA / n0)); }
-      else if (i < n0 + n1) { skd[i] = 1; sph[i] = (i - n0) / n1 * TWO; sax[i] = Math.floor(sph[i] / TWO * NA) % NA; }
-      else { skd[i] = 2; sph[i] = (i - n0 - n1) / (SN - n0 - n1) * TWO; sax[i] = Math.floor(sph[i] / TWO * NA) % NA; }
-      sx[i] = (pl ? pl.cx : W / 2) + (Math.random() - 0.5) * 8; sy[i] = (pl ? pl.cy : H / 2) + (Math.random() - 0.5) * 8;
-    }
-  }
-  /** Radial shove: everything within reach flies outward, the flower itself is nudged away. */
-  function blast(x, y, s) {
-    if (!SN || !pl) return;
-    for (var i = 0; i < SN; i++) {
-      var dx = sx[i] - x, dy = sy[i] - y, d = Math.sqrt(dx * dx + dy * dy) + 1;
-      if (d < 340) { var f = Math.pow(1 - d / 340, 1.4) * s; svx[i] += dx / d * f + (Math.random() - 0.5) * f * 0.3; svy[i] += dy / d * f + (Math.random() - 0.5) * f * 0.3; }
-    }
-    var fd = Math.hypot(pl.cx - x, pl.cy - y) + 1; if (fd < pl.R * 2.5) { fv.x += (pl.cx - x) / fd * Math.min(3, s * 0.5); fv.y += (pl.cy - y) / fd * Math.min(3, s * 0.5); }
-  }
-  /** pa: how present the swarm is (full on the intro and results, softer behind the quiz). na: axis nearest the cursor. */
-  function swarmStep(t, pa, na) {
-    if (!sx) swarmInit(); if (!SN) return;
-    var cx = pl.cx, cy = pl.cy, R = pl.R, hasM = mouse.x > -900, RAD = Math.max(110, Math.min(230, R * 0.6)), RAD2 = RAD * RAD, HR = RAD * 1.9, NR2 = RAD2 * 0.8, lastA = -1, nc = 0;
-    ctx.lineCap = "round";
-    for (var i = 0; i < SN; i++) {
-      var kd = skd[i], a = sax[i], hx, hy, al, k0, damp, x = sx[i], y = sy[i], vx = svx[i], vy = svy[i];
-      if (kd === 0) {
-        /* sap: points flow up each petal from the core to the tip */
-        var u = (shu[i] + t * 0.0001 * (0.6 + sph[i] * 0.12)) % 1, g = geoOut[a];
-        if (g) { var hw = g.w * 1.05 * Math.sin(PI * Math.pow(u, 0.78)), al0 = u * g.L, ca = Math.cos(g.ang), sa = Math.sin(g.ang); hx = cx + ca * al0 - sa * shv[i] * hw; hy = cy + sa * al0 + ca * shv[i] * hw; } else { hx = cx; hy = cy; }
-        if (u < sup[i]) { x = hx; y = hy; vx = 0; vy = 0; } sup[i] = u;
-        al = Math.sin(PI * u); k0 = 0.045; damp = 0.88;
-      } else {
-        /* a rainbow ring around the dial and a loose drifting dust cloud */
-        var ar = sph[i] + t * (kd === 1 ? 0.00012 : 0.00004) + (kd === 1 ? rotTot : 0), rr = kd === 1 ? R * (1.03 + 0.2 * shu[i]) : R * (0.25 + shu[i]);
-        hx = cx + Math.cos(ar) * rr; hy = cy + Math.sin(ar) * rr;
-        al = kd === 1 ? 0.7 : 0.4; k0 = kd === 1 ? 0.03 : 0.006; damp = kd === 1 ? 0.92 : 0.95;
-      }
-      if (hold) k0 *= 0.15;
-      vx += (hx - x) * k0; vy += (hy - y) * k0;
-      vx += Math.sin(y * 0.011 + t * 0.0006 + sph[i]) * 0.035; vy += Math.cos(x * 0.011 + t * 0.0005 + sph[i]) * 0.035;
-      if (hasM) {
-        var dx = x - mouse.x, dy = y - mouse.y, d2 = dx * dx + dy * dy;
-        if (hold) {
-          /* holding the mouse down: a vortex pulls the swarm in */
-          var hd = Math.sqrt(d2) + 0.5; if (hd < HR) { var hf = (1 - hd / HR) * Math.min(1, hd / 24); vx += (-dx / hd * 2.6 - dy / hd * 1.4) * hf; vy += (-dy / hd * 2.6 + dx / hd * 1.4) * hf; }
-        } else if (d2 < RAD2) {
-          /* moving the cursor: particles are pushed away, dragged along and swirled */
-          var d = Math.sqrt(d2) + 0.5, f = 1 - d / RAD; f *= f; vx += dx / d * f * 1.8 + pv.x * f * 0.12 - dy / d * f * 0.12; vy += dy / d * f * 1.8 + pv.y * f * 0.12 + dx / d * f * 0.12;
-        }
-      }
-      vx *= damp; vy *= damp; var sp2 = vx * vx + vy * vy; if (sp2 > 256) { var sc = 16 / Math.sqrt(sp2); vx *= sc; vy *= sc; sp2 = 256; }
-      x += vx; y += vy; sx[i] = x; sy[i] = y; svx[i] = vx; svy[i] = vy;
-      var spd = Math.sqrt(sp2), pp = pulse[a], alpha = Math.min(1, (0.28 + spd * 0.16) * al * pa * (1 + pp * 0.9)), size = 1 + Math.min(2.4, spd * 0.35) + pp * 1.2;
-      if (alpha < 0.02) continue;
-      if (a !== lastA) { ctx.fillStyle = COL[a]; ctx.strokeStyle = COL[a]; lastA = a; }
-      ctx.globalAlpha = alpha;
-      if (spd > 1.8) { ctx.lineWidth = size * 0.8; ctx.beginPath(); ctx.moveTo(x - vx * 2.5, y - vy * 2.5); ctx.lineTo(x, y); ctx.stroke(); } else ctx.fillRect(x - size / 2, y - size / 2, size, size);
-      if (hasM && nc < 72 && (x - mouse.x) * (x - mouse.x) + (y - mouse.y) * (y - mouse.y) < NR2) nearIx[nc++] = i;
-    }
-    ctx.globalAlpha = 1;
-    /* constellation: threads between neighbouring particles around the cursor */
-    if (nc > 1) {
-      ctx.lineWidth = 0.7; var drawn = 0;
-      for (var p = 0; p < nc && drawn < 140; p++) for (var q = p + 1; q < nc && drawn < 140; q++) {
-        var ia = nearIx[p], ib = nearIx[q], ex = sx[ia] - sx[ib], ey = sy[ia] - sy[ib], e2 = ex * ex + ey * ey;
-        if (e2 < 1700) { ctx.strokeStyle = "rgba(215,222,255," + ((1 - Math.sqrt(e2) / 41) * 0.35 * pa).toFixed(3) + ")"; ctx.beginPath(); ctx.moveTo(sx[ia], sy[ia]); ctx.lineTo(sx[ib], sy[ib]); ctx.stroke(); drawn++; }
-      }
-    }
-    /* a light that follows the cursor with a little lag */
-    if (hasM) {
-      if (orb.x < -900) { orb.x = mouse.x; orb.y = mouse.y; } orb.x += (mouse.x - orb.x) * 0.28; orb.y += (mouse.y - orb.y) * 0.28;
-      var orad = 20 + Math.min(26, Math.hypot(pv.x, pv.y) * 1.2) + (hold ? 14 + 6 * Math.sin(t * 0.02) : 0), og = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, orad);
-      og.addColorStop(0, rgba(na, hold ? 0.55 : 0.32)); og.addColorStop(1, rgba(na, 0)); ctx.fillStyle = og; ctx.fillRect(orb.x - orad, orb.y - orad, orad * 2, orad * 2);
-    } else orb.x = -999;
+    sparks.push({ x0: from.x, y0: from.y, i: i, t0: performance.now(), dur: 520 });
   }
 
   /* ---------- frame ---------- */
@@ -301,10 +142,6 @@
     var k = calm ? 1 : 0.085;
     if (target.snap) { pl.cx = target.cx; pl.cy = target.cy; pl.R += (target.R - pl.R) * k; pl.a += (target.a - pl.a) * k; }
     else { pl.cx += (target.cx - pl.cx) * k; pl.cy += (target.cy - pl.cy) * k; pl.R += (target.R - pl.R) * k; pl.a += (target.a - pl.a) * k; }
-    var live = isLive();
-    /* bloom-in: petals unfurl one by one whenever the intro or the result opens */
-    if (st.screen !== lastScr) { lastScr = st.screen; if (!calm && live) born = t; }
-    for (var gi = 0; gi < NA; gi++) grow[gi] = calm ? 1 : easeBack((t - born - 120 - gi * 85) / 1100);
     var lv = liveValues(t); if (bend) lv.v[bend.i] = bend.v;
     /* the flower opens petal by petal on load, and blooms wider as you progress through the test */
     if (born === null) born = now;
@@ -352,17 +189,6 @@
     /* ambient pollen, drawn to the cursor when near */
     if (!calm && parts.length < 130 && Math.random() < 0.4) { var a = Math.random() * TWO, i2 = Math.floor(Math.random() * NA); parts.push({ x: pl.cx + Math.cos(a) * pl.R * Math.random(), y: pl.cy + Math.sin(a) * pl.R * Math.random(), vx: (Math.random() - 0.5) * 0.3, vy: -0.1 - Math.random() * 0.3, life: 0.8, i: i2, r: 0.8 + Math.random() * 1.4 }); }
     ctx.globalCompositeOperation = "lighter";
-    swarmStep(t, Math.min(1, 0.35 + pl.a * 0.9), nearAxis);
-    /* cursor ribbon: a fading comet tail tinted by the petal you are nearest to */
-    if (!calm && mouse.x > -900 && md < pl.R * 2.2 && (!trail.length || Math.hypot(mouse.x - trail[trail.length - 1].x, mouse.y - trail[trail.length - 1].y) > 3)) trail.push({ x: mouse.x, y: mouse.y, c: nearAxis, l: 1 });
-    for (var tq = trail.length - 1; tq >= 0; tq--) { var tr0 = trail[tq]; tr0.l -= 0.05; if (tr0.l <= 0) { trail.splice(tq, 1); continue; } ctx.fillStyle = rgba(tr0.c, tr0.l * 0.4); ctx.beginPath(); ctx.arc(tr0.x, tr0.y, 1 + 5 * tr0.l, 0, TWO); ctx.fill(); }
-    /* shockwaves from clicks */
-    for (var sk = shocks.length - 1; sk >= 0; sk--) {
-      var sh = shocks[sk], su = (now - sh.t0) / sh.dur; if (su >= 1) { shocks.splice(sk, 1); continue; } if (su < 0) continue;
-      var se = 1 - Math.pow(1 - su, 3); ctx.strokeStyle = sh.i >= 0 ? rgba(sh.i, (1 - su) * 0.6) : "rgba(220,226,255," + (1 - su) * 0.5 + ")"; ctx.lineWidth = 0.8 + 3 * (1 - su); ctx.beginPath(); ctx.arc(sh.x, sh.y, 6 + se * sh.max, 0, TWO); ctx.stroke();
-    }
-    /* the core breathes when you hover it */
-    if (coreNow) { var cp = 0.5 + 0.5 * Math.sin(t * 0.008); ctx.strokeStyle = "rgba(235,238,255," + (0.18 + 0.3 * cp) + ")"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(pl.cx, pl.cy, pl.R * CORE * (0.8 + 0.3 * cp), 0, TWO); ctx.stroke(); }
     for (var p = parts.length - 1; p >= 0; p--) {
       var qq = parts[p]; if (live && !calm) { var mx = mouse.x - qq.x, my = mouse.y - qq.y, mdist = Math.hypot(mx, my); if (mdist < 220 && mdist > 4) { qq.vx += mx / mdist * 0.03; qq.vy += my / mdist * 0.03; } }
       qq.x += qq.vx; qq.y += qq.vy; qq.vx *= 0.985; qq.vy *= 0.985; qq.life -= 0.012; if (qq.life <= 0) { parts.splice(p, 1); continue; }
@@ -378,14 +204,6 @@
         var uu = Math.max(0, e - tr * 0.035), x = (1 - uu) * (1 - uu) * s0.x0 + 2 * (1 - uu) * uu * mxp + uu * uu * tp.x, y = (1 - uu) * (1 - uu) * s0.y0 + 2 * (1 - uu) * uu * myp + uu * uu * tp.y;
         ctx.fillStyle = rgba(s0.i, 0.9 - tr * 0.12); ctx.beginPath(); ctx.arc(x, y, 4.5 - tr * 0.5, 0, TWO); ctx.fill();
       }
-    }
-    /* bend handle: a live ring on the tip you are dragging, a dashed neutral line and the value */
-    if (drag !== null && bend) {
-      var hp = tipPos(drag, pl), pu = Math.sin(t * 0.012);
-      ctx.strokeStyle = rgba(drag, 0.9); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hp.x, hp.y, 11 + 2 * pu, 0, TWO); ctx.stroke();
-      ctx.strokeStyle = rgba(drag, 0.35); ctx.beginPath(); ctx.arc(hp.x, hp.y, 20 + 4 * pu, 0, TWO); ctx.stroke();
-      ctx.setLineDash([3, 6]); ctx.strokeStyle = "rgba(190,200,255,.28)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(pl.cx, pl.cy, pl.R * 0.6, 0, TWO); ctx.stroke(); ctx.setLineDash([]);
-      ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#ffffff"; ctx.font = "700 12px 'DM Mono', monospace"; ctx.textAlign = "left"; ctx.fillText((bend.v > 0 ? "+" : "") + Math.round(bend.v * 100), hp.x + 18, hp.y - 16);
     }
     ctx.globalCompositeOperation = "source-over";
     /* hover label (only where the flower is the main thing on screen) */
@@ -419,7 +237,6 @@
     if (drag !== null && pl) { bendFrom(e); whatIf(); var now = performance.now(); if (now - lastNote > 140) { lastNote = now; note(drag, bend.v, 0.5); } }
   }, { passive: true });
   addEventListener("pointerleave", function () { mouse.x = mouse.y = -999; });
-  addEventListener("mouseout", function (e) { if (!e.relatedTarget) mouse.x = mouse.y = -999; });
   addEventListener("pointerdown", function (e) {
     lastPt = { x: e.clientX, y: e.clientY, t: Date.now() }; touch = e.pointerType === "touch";
     if (snd && !droneNodes) drone(true);
@@ -430,14 +247,8 @@
     pulse[hot] = 1; spawn(hot, pl); flash = Math.min(1, flash + 0.4); note(hot, cur[hot], 1);
     drag = hot; ORIG = null; bendFrom(e); whatIf();
   });
-  /* the wheel spins the flower; it settles back to its home position */
-  addEventListener("wheel", function (e) {
-    if (calm || !pl || !isLive() || Math.hypot(e.clientX - pl.cx, e.clientY - pl.cy) > pl.R * 1.25) return;
-    spinV += Math.max(-0.08, Math.min(0.08, e.deltaY * 0.0004));
-  }, { passive: true });
-  function release() { if (hold) { var secs = Math.min(1.5, (performance.now() - hold.t0) / 1000); blast(mouse.x, mouse.y, 4 + secs * 5); shock(mouse.x, mouse.y, -1, 0); hold = null; } if (drag === null) return; drag = null; bend = null; wi.classList.remove("on"); }
+  function release() { if (drag === null) return; drag = null; bend = null; wi.classList.remove("on"); }
   addEventListener("pointerup", release); addEventListener("pointercancel", release);
-  addEventListener("blur", release);
   requestAnimationFrame(frame);
 
 
