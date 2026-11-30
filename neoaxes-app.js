@@ -59,7 +59,7 @@
       '<li><b>Private by design.</b> Your answers never leave this device. There is no account and no tracking.</li>' +
       '<li><b>Honest about doubt.</b> Each result shows a margin of error and flags axes where your answers pull both ways.</li></ul>' +
       '<p class="codeopen"><button class="link" data-action="opencode">Have a result code? Open it</button></p>' +
-      '<p class="hoverhint">Move over the flower to read the eight axes.</p></section>';
+      '<p class="hoverhint">Move over the flower to read the eight axes. Click a petal to play it.</p></section>';
   }
 
   /* ---------- the petal fan ---------- */
