@@ -238,11 +238,12 @@ const ITEMS_RAW = [{"id":"E1","axis":"ECON","key":1,"text":"Governments should r
 
   /** Flag the balanced short-form subset: two agree-keyed and two disagree-keyed items per axis. */
   function markQuick(items) {
-    var seen = {};
+    var seen = {}, perAxis = {};
     return items.map(function (it) {
       var k = it.axis + ":" + it.key;
       seen[k] = (seen[k] || 0) + 1;
-      return Object.assign({}, it, { quick: seen[k] <= 2 });
+      perAxis[it.axis] = (perAxis[it.axis] || 0) + 1;
+      return Object.assign({}, it, { quick: seen[k] <= 3, standard: perAxis[it.axis] <= 12 });
     });
   }
 
@@ -265,7 +266,7 @@ const ITEMS_RAW = [{"id":"E1","axis":"ECON","key":1,"text":"Governments should r
   function score(model, items, answers, mode) {
     var cfg = model.scoring;
     var minN = mode === "quick" ? cfg.minAnswersPerAxisQuick : cfg.minAnswersPerAxisFull;
-    var used = mode === "quick" ? items.filter(function (i) { return i.quick; }) : items;
+    var used = mode === "quick" ? items.filter(function (i) { return i.quick; }) : mode === "standard" ? items.filter(function (i) { return i.standard; }) : items;
     var raw = [];
     var axes = model.axes.map(function (ax) {
       var sig = [];
@@ -425,7 +426,7 @@ const ITEMS_RAW = [{"id":"E1","axis":"ECON","key":1,"text":"Governments should r
 
   /* ---------- question order: seeded-free shuffle, never the same axis twice in a row ---------- */
   function buildOrder(mode) {
-    var pool = ITEMS.filter(function (i) { return mode === "full" || i.quick; }).map(function (i) { return i.id; });
+    var pool = ITEMS.filter(function (i) { return mode === "long" || mode === "full" ? true : mode === "standard" ? i.standard : i.quick; }).map(function (i) { return i.id; });
     var out = [], lastAxis = null;
     while (pool.length) {
       var cands = pool.filter(function (id) { return BY_ID[id].axis !== lastAxis; });
@@ -446,7 +447,7 @@ const ITEMS_RAW = [{"id":"E1","axis":"ECON","key":1,"text":"Governments should r
 
   function renderBar() {
     var meta = "";
-    if (state.screen === "quiz") meta = '<span class="opt">' + (state.mode === "full" ? "Full reading" : "Quick reading") + '</span><button class="link" data-action="quit">Quit</button>';
+    if (state.screen === "quiz") meta = '<span class="opt">' + (state.mode === "quick" ? "Quick reading" : state.mode === "standard" ? "Standard reading" : "Long reading") + '</span><button class="link" data-action="quit">Quit</button>';
     if (state.screen === "results") meta = '<button class="link" data-action="restart">Start over</button>';
     bar.innerHTML = '<div class="wrap"><button class="brand" data-action="home" aria-label="NeoAxes home">' + LOGO + 'NeoAxes</button><div class="bar-meta">' + meta + "</div></div>";
   }
@@ -479,9 +480,10 @@ const ITEMS_RAW = [{"id":"E1","axis":"ECON","key":1,"text":"Governments should r
       '<div class="intro"><section>' +
       '<span class="eyebrow">A six-axis political test</span><h1>NeoAxes</h1>' +
       '<p class="lede">Politics is not one line from left to right. NeoAxes takes six separate readings of your views, shows how sure each reading is, and then tells you which political traditions you sit closest to.</p>' +
-      '<div class="modes"><button class="btn primary" data-action="start" data-mode="full">Full reading · ' + ITEMS.length + ' statements</button>' +
-      '<button class="btn" data-action="start" data-mode="quick">Quick reading · ' + ITEMS.filter(function (i) { return i.quick; }).length + '</button></div>' +
-      '<p class="mode-note">The full reading takes about eight minutes and gives the tightest margins. The quick one takes about four and gives wider ones. Answer on instinct. Neutral means you hold a middle view. Skip means you would rather not say.</p>' +
+      '<div class="modes"><button class="btn" data-action="start" data-mode="long">Long reading · ' + ITEMS.length + ' statements</button>' +
+      '<button class="btn primary" data-action="start" data-mode="standard">Standard reading · ' + ITEMS.filter(function (i) { return i.standard; }).length + ' statements</button>' +
+      '<button class="btn" data-action="start" data-mode="quick">Quick reading · ' + ITEMS.filter(function (i) { return i.quick; }).length + ' statements</button></div>' +
+      '<p class="mode-note">Quick takes about four minutes, standard about eight, and long about fifteen with the tightest margins. Answer on instinct. Neutral means you hold a middle view. Skip means you would rather not say.</p>' +
       '<ul class="facts">' +
       '<li><span class="n">01</span><span><b>Balanced wording.</b> Half the statements on every axis point each way, so agreeing with everything cannot tilt your result.</span></li>' +
       '<li><span class="n">02</span><span><b>Honest margins.</b> Each axis shows a likely range, and flags when your answers pulled in different directions.</span></li>' +
@@ -591,7 +593,7 @@ const ITEMS_RAW = [{"id":"E1","axis":"ECON","key":1,"text":"Governments should r
     var matches = S.match(MODEL, res);
     var code = S.encode(MODEL, res);
     var fr = state.friend;
-    var sub = state.view ? "Loaded from a result code" : res.answered + " of " + res.total + " statements answered · " + (state.mode === "full" ? "full" : "quick") + " reading";
+    var sub = state.view ? "Loaded from a result code" : res.answered + " of " + res.total + " statements answered · " + (state.mode === "quick" ? "quick" : state.mode === "standard" ? "standard" : "long") + " reading";
     var rows = AX.map(function (ax, i) {
       var a = res.axes[i]; a.label = ax.name + ": " + readText(ax, a);
       var friend = fr ? fr.axes[i] : null;
@@ -629,7 +631,7 @@ const ITEMS_RAW = [{"id":"E1","axis":"ECON","key":1,"text":"Governments should r
       "<li>The traditions are reference points placed by the author from how each is usually described. They are not clusters found in survey data, and closeness is a distance, not a probability.</li>" +
       "<li>There are no population norms yet, so the test cannot say how typical you are.</li>" +
       "<li>Wording assumes a nation-state with courts, a welfare system and elections. Meanings of left and right differ between countries.</li>" +
-      "<li>Eight statements per axis give a fair but not exact reading. Treat differences under about 15 points as noise.</li></ul></details></section>" +
+      "<li>The long reading uses 25 statements per axis; shorter readings use fewer and have wider margins. Treat small differences as noise.</li></ul></details></section>" +
       "</div><div class=\"stack\">" +
       '<section class="panel"><h2><span>Closest traditions</span></h2>' + cards + '<p class="note">Closeness compares your six readings with each tradition\'s typical position. A high figure means similar overall shape, not agreement on every issue.</p></section>' +
       '<section class="panel"><h2><span>Map</span></h2><div class="map-controls"><label for="mapx">Horizontal<select class="field" id="mapx">' + opts(state.mapX) + '</select></label><label for="mapy">Vertical<select class="field" id="mapy">' + opts(state.mapY) + '</select></label></div><div id="map">' + mapHTML(res, matches) + '</div><p class="note">Dark dots are reference traditions, and your three closest are named. The cross through your marker is your likely range.</p></section>' +
@@ -706,7 +708,7 @@ const ITEMS_RAW = [{"id":"E1","axis":"ECON","key":1,"text":"Governments should r
   } catch (e) {}
   function boot(saved) {
     if (saved && saved.screen && saved.order) {
-      state.screen = saved.screen; state.mode = saved.mode || "full"; state.order = saved.order; state.idx = saved.idx || 0; state.answers = saved.answers || {};
+      state.screen = saved.screen; state.mode = saved.mode || "long"; state.order = saved.order; state.idx = saved.idx || 0; state.answers = saved.answers || {};
       if (saved.view) state.view = S.decode(MODEL, saved.view);
       if (state.screen === "quiz" && !state.order.length) state.screen = "intro";
     }
