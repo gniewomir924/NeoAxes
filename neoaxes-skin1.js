@@ -56,6 +56,7 @@
     ["I15","INST",1,"Official accounts from governments and experts deserve more suspicion than they get."],
     ["I16","INST",-1,"Scientific and statistical agencies can generally be trusted to report honestly."]
     ["E18","ECON",1,"Large companies should be required to share more of their profits with their employees."],
+    ["E18","ECON",1,"Large companies should be required to share more of their profits with their employees."],
     ["E19","ECON",-1,"Competition between private businesses usually produces better outcomes than public ownership."],
     ["E20","ECON",1,"Public investment should guide the economy towards socially chosen priorities."],
     ["E21","ECON",-1,"Reducing regulations is usually a better way to encourage prosperity than expanding public programmes."],
@@ -104,7 +105,8 @@
     ["I22","INST",-1,"Professional public services should be protected from short-term political interference."],
     ["I23","INST",1,"A political movement should be willing to challenge entrenched institutions to achieve major change."],
     ["I24","INST",-1,"Gradual institutional reform is generally safer and more effective than sweeping replacement."],
-    ["I25","INST",-1,"Courts and oversight bodies should remain independent even when their decisions are unpopular."]
+    ["I25","INST",-1,"Courts and oversight bodies should remain independent even when their decisions are unpopular."],
+    ["I26","INST",1,"Citizens should have stronger mechanisms to remove officials who repeatedly ignore public accountability."]
   ];
   if (typeof ITEMS_RAW !== "undefined" && !window.__neoaxes && !ITEMS_RAW.some(function (i) { return i.id === "E9"; }))
     NEW.forEach(function (r) { ITEMS_RAW.push({ id: r[0], axis: r[1], key: r[2], text: r[3] }); });
