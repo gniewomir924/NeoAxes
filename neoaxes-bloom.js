@@ -13,7 +13,7 @@
   function rgba(i, a) { var c = RGB[i]; return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
   var W = 0, H = 0, DPR = 1, T0 = performance.now();
   function zeros() { return M.axes.map(function () { return 0; }); }
-  var cur = zeros(), vel = zeros(), pulse = zeros(), lean = zeros(), parts = [], sparks = [], flash = 0;
+  var cur = zeros(), vel = zeros(), pulse = zeros(), lean = zeros(), parts = [], sparks = [], flash = 0, lastScr = null, hold = null, grow = M.axes.map(function () { return 1; });
   var pl = null, mouse = { x: -999, y: -999 }, hot = -1, lastT = 0, replayAns = null, rep = null;
   var drag = null, bend = null, lastPt = { x: 0, y: 0, t: 0 }, lastNote = 0;
   var linkHot = -1, hoverTrad = null, ghost = { v: zeros(), skip: zeros(), a: 0, name: "" }, ripples = [], trail = [], born = null, openF = 0.5, docked = false, snd = false, droneNodes = null, modeEl = null, overUI = false, rx = -99, ry = -99, ringKey = "";
@@ -309,7 +309,7 @@
     /* the flower opens petal by petal on load, and blooms wider as you progress through the test */
     if (born === null) born = now;
     var openT = st.screen === "quiz" && st.order.length ? 0.5 + 0.5 * (st.idx / st.order.length) : 1; openF += (openT - openF) * 0.04;
-    var grow = []; for (var gj = 0; gj < NA; gj++) { var u0 = Math.max(0, Math.min(1, (now - born - gj * 110) / 1500)), e0 = 1 + 2.70158 * Math.pow(u0 - 1, 3) + 1.70158 * Math.pow(u0 - 1, 2); grow.push((calm ? 1 : e0) * openF); }
+    grow.length = 0; for (var gj = 0; gj < NA; gj++) { var u0 = Math.max(0, Math.min(1, (now - born - gj * 110) / 1500)), e0 = 1 + 2.70158 * Math.pow(u0 - 1, 3) + 1.70158 * Math.pow(u0 - 1, 2); grow.push((calm ? 1 : e0) * openF); }
     for (var i = 0; i < NA; i++) {
       if (calm) cur[i] = lv.v[i]; else { vel[i] = (vel[i] + (lv.v[i] - cur[i]) * 0.045) * 0.84; cur[i] += vel[i]; }
       pulse[i] *= 0.93;
