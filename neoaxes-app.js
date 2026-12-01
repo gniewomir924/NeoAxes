@@ -60,6 +60,32 @@
 
   function setScreen(s) { st.screen = s; document.body.dataset.screen = s; window.scrollTo(0, 0); }
 
+  /* ---------- history: every screen is a real page, so the browser's back and forward buttons work ---------- */
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+  function here() { return location.hash.replace(/^#\/?/, ""); }
+  /** route: "" (intro), "test", "code" or "result/<code>". Adds a history entry, or swaps the current one. */
+  function go(route, replace) {
+    if (here() === route) return;
+    try { history[replace ? "replaceState" : "pushState"](null, "", route ? "#/" + route : location.pathname + location.search); } catch (e) {}
+  }
+  /** Draw whatever the address bar says, without adding history entries. Runs on load and on back / forward. */
+  function apply() {
+    clearTimeout(timer); if (window.NeoBloom) window.NeoBloom.stopReplay();
+    var r = here(), d, res, code;
+    if (r === "test") {
+      if (st.order.length && st.idx < st.order.length) renderQuiz();
+      else if ((d = load())) { st.mode = d.mode; st.order = d.order; st.idx = d.idx; st.answers = d.answers; renderQuiz(); }
+      else { renderIntro(); go("", true); }
+    } else if (r === "code") openCode();
+    else if (r.indexOf("result/") === 0) {
+      try { code = decodeURIComponent(r.slice(7)); } catch (e) { code = ""; }
+      if (st.result && !st.fromCode && S.encode(M, st.result) === code) renderResults();
+      else if ((res = S.decode(M, code))) { st.result = res; st.fromCode = true; renderResults(); }
+      else { renderIntro(); go("", true); }
+    } else renderIntro();
+  }
+  window.addEventListener("popstate", apply);
+
   /* ---------- intro ---------- */
   function renderIntro() {
     setScreen("intro"); document.title = "NeoAxes: an eight-axis political test";
@@ -130,7 +156,7 @@
   }
 
   /* ---------- quiz ---------- */
-  function startQuiz(mode) { wipe(); st.mode = mode; st.order = buildOrder(mode); st.idx = 0; st.answers = {}; st.result = null; st.fromCode = false; st.last = null; renderQuiz(); }
+  function startQuiz(mode) { wipe(); st.mode = mode; st.order = buildOrder(mode); st.idx = 0; st.answers = {}; st.result = null; st.fromCode = false; st.last = null; go("test"); renderQuiz(); }
   function renderQuiz() {
     setScreen("quiz"); var id = st.order[st.idx], it = BY[id], total = st.order.length, ax = M.axes.filter(function (a) { return a.id === it.axis; })[0];
     document.title = "NeoAxes · " + (st.idx + 1) + " of " + total;
@@ -150,7 +176,7 @@
     timer = setTimeout(function () { if (st.idx + 1 >= st.order.length) finish(); else { st.idx++; save(); renderQuiz(); } }, v == null ? 0 : 230);
   }
   function back() { if (st.idx === 0) return; clearTimeout(timer); st.idx--; save(); renderQuiz(); }
-  function finish() { clearTimeout(timer); st.result = S.score(M, ITEMS, st.answers, st.mode); st.fromCode = false; wipe(); renderResults(); }
+  function finish() { clearTimeout(timer); st.result = S.score(M, ITEMS, st.answers, st.mode); st.fromCode = false; wipe(); renderResults(); go("result/" + st.code); }
 
   /* ---------- results ---------- */
   function lean(a, ax) {
@@ -222,7 +248,7 @@
       (window.NeoProfiles ? window.NeoProfiles.panel(res, ms) : "") +
       '<section class="panel"><h3>The map</h3><p class="sub">Choose any two axes to see where you sit among the traditions.</p><div class="mapctl"><label>Across <select id="mx">' + M.axes.map(function (a, i) { return '<option value="' + i + '"' + (i === 0 ? " selected" : "") + ">" + esc(a.name) + "</option>"; }).join("") + '</select></label><label>Up <select id="my">' + M.axes.map(function (a, i) { return '<option value="' + i + '"' + (i === 1 ? " selected" : "") + ">" + esc(a.name) + "</option>"; }).join("") + '</select></label></div><div id="mapbox">' + mapSVG(res, 0, 1, ms) + "</div></section>" +
       '<section class="panel"><h3>The full atlas</h3><p class="sub">All ' + M.prototypes.length + " reference traditions, closest first.</p>" + matchList(ms.slice(3)) + "</section>" +
-      '<div class="grid2"><section class="panel"><h3>Share and compare</h3><p class="sub">This code holds only your scores, never your answers.</p><div class="codebox"><code id="code">' + esc(code) + '</code><button class="btn" data-action="copycode">Copy</button></div>' +
+      '<div class="grid2"><section class="panel"><h3>Share and compare</h3><p class="sub">This code holds only your scores, never your answers.</p><div class="codebox"><code id="code">' + esc(code) + '</code><button class="btn" data-action="copycode">Copy</button></div><button class="btn" data-action="copylink" style="margin-top:.6rem">Copy link to this result</button>' +
       '<label class="cmp">Compare with a friend’s code<input id="cmpin" placeholder="NAX2-…" autocomplete="off" spellcheck="false"></label><button class="btn" data-action="compare">Compare</button><div id="cmpout" aria-live="polite"></div></section>' +
       '<section class="panel"><h3>How to read this</h3><p class="muted">Each axis is the average of ' + (st.mode === "long" ? "25" : st.mode === "standard" ? "12" : "6") + " statements, half worded one way and half the other, so agreeing with everything cancels out. The band is an 80% margin of error from your own answers." +
       (stl && stl.agreeShare !== null ? " You agreed with " + pctText(stl.agreeShare) + "% of statements, disagreed with " + pctText(stl.disagreeShare) + "%, and chose an extreme answer " + pctText(stl.extremeShare) + "% of the time." : "") +
@@ -253,14 +279,15 @@
     if (window.NeoBloom && a !== "replay") window.NeoBloom.stopReplay();
     if (a === "answer") answer(parseInt(t.getAttribute("data-v"), 10));
     else if (a === "start") startQuiz(t.getAttribute("data-mode"));
-    else if (a === "resume") { var d = load(); if (d) { st.mode = d.mode; st.order = d.order; st.idx = d.idx; st.answers = d.answers; renderQuiz(); } }
+    else if (a === "resume") { var d = load(); if (d) { st.mode = d.mode; st.order = d.order; st.idx = d.idx; st.answers = d.answers; go("test"); renderQuiz(); } }
     else if (a === "back") back();
     else if (a === "skip") answer(null);
-    else if (a === "quit") { if (Object.keys(st.answers).length < 5) { renderIntro(); wipe(); } else finish(); }
-    else if (a === "again" || a === "home") { wipe(); renderIntro(); }
-    else if (a === "opencode") openCode();
-    else if (a === "loadcode") { var r = S.decode(M, document.getElementById("codein").value); if (!r) { document.getElementById("codeerr").textContent = "That does not look like a NeoAxes code. It should start with NAX2- and have eight groups."; return; } st.result = r; st.fromCode = true; renderResults(); }
+    else if (a === "quit") { if (Object.keys(st.answers).length < 5) { renderIntro(); wipe(); go(""); } else finish(); }
+    else if (a === "again" || a === "home") { wipe(); renderIntro(); go(""); }
+    else if (a === "opencode") { go("code"); openCode(); }
+    else if (a === "loadcode") { var r = S.decode(M, document.getElementById("codein").value); if (!r) { document.getElementById("codeerr").textContent = "That does not look like a NeoAxes code. It should start with NAX2- and have eight groups."; return; } st.result = r; st.fromCode = true; renderResults(); go("result/" + st.code); }
     else if (a === "copycode") copy(st.code, function () { toast("Code copied"); t.textContent = "Copied"; setTimeout(function () { t.textContent = "Copy"; }, 1500); });
+    else if (a === "copylink") copy(location.href.split("#")[0] + "#/result/" + st.code, function () { toast("Link copied"); });
     else if (a === "copysummary") copy(summaryText(st.result, st.title.text, st.matches, st.code), function () { toast("Summary copied"); });
     else if (a === "compare") compare();
     else if (a === "card" && window.NeoBloom) window.NeoBloom.card(st.result, st.title.text, st.matches[0], st.code);
@@ -276,5 +303,5 @@
     else if (e.key === "ArrowLeft" || e.key === "Backspace") { e.preventDefault(); back(); }
   });
   document.getElementById("logo").innerHTML = sigil(M.axes.map(function () { return 0.85; }), 30, true);
-  renderIntro();
+  apply();
 })();
