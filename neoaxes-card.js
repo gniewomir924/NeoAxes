@@ -1,7 +1,7 @@
 /* NeoAxes card: the shared 1080 x 1350 share image used by the political test and by NeoMind.
    Both tests build a plain "spec" and call NeoCard.download(spec, filename). The card shows the flower with each petal named,
    a closest-match row (tradition or school, figure, country or runner-up), and a key that spells out what every axis measures,
-   with both poles named and the reading marked on a track. Figures get their portrait in a round medallion (monogram if there is none) and
+   with both poles named and the reading marked on a track. Figures get their portrait in a round medallion (monogram if there is none), countries their flag, and
    every profile gets a little flower generated from its numbers.
 
    spec = {
@@ -73,6 +73,12 @@
       return p.then(function (ok) { if (ok) return ok; return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = u; }); });
     }, Promise.resolve(null)).then(function (im) { if (im) { t._img = im; t._slug = s; } });
   }
+  function loadFlag(t) {
+    var urls = window.NeoFlagFiles && window.NeoFlagFiles(t.name); if (!urls) return Promise.resolve();
+    return urls.reduce(function (p, u) {
+      return p.then(function (ok) { if (ok) return ok; return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = u; }); });
+    }, Promise.resolve(null)).then(function (im) { if (im) t._flag = im; });
+  }
   function photo(x, im, slug, cx, cy, r) {
     var fr = (window.NeoPhotoFraming || { FOCUS: {} }).FOCUS[slug], f = (fr || "50% 18%").split(/\s+/), fx = parseFloat(f[0]) / 100, fy = parseFloat(f[1]) / 100;
     var sc = Math.max(2 * r / im.naturalWidth, 2 * r / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc;
@@ -132,7 +138,12 @@
       x.save(); rr(x, X, y, w, h, 20); x.clip(); x.fillStyle = tint; x.fillRect(X, y, w, 4); x.restore();
       put(x, t.kind.toUpperCase(), X + 20, y + 32, "500 12.5px " + MONO, MUTED, "left", 1.8);
       var vx = X + w - 48, vy = y + 46;
-      if (t.vec && spec.mini) { x.save(); spec.mini(x, vx, vy, 30, t.vec); x.restore(); }
+      if (t._flag) {
+        var fw = 68, fh = 46, fx0 = vx - fw / 2, fy0 = vy - fh / 2, k = Math.min(fw / t._flag.naturalWidth, fh / t._flag.naturalHeight), dw = t._flag.naturalWidth * k, dh = t._flag.naturalHeight * k;
+        x.save(); rr(x, fx0, fy0, fw, fh, 9); x.clip(); x.fillStyle = "rgba(255,255,255,.06)"; x.fillRect(fx0, fy0, fw, fh); x.drawImage(t._flag, vx - dw / 2, vy - dh / 2, dw, dh); x.restore();
+        x.strokeStyle = rgba(tint, 0.9); x.lineWidth = 2; rr(x, fx0, fy0, fw, fh, 9); x.stroke();
+      }
+      else if (t.vec && spec.mini) { x.save(); spec.mini(x, vx, vy, 30, t.vec); x.restore(); }
       else if (t.initials) {
         var mg = x.createRadialGradient(vx - 8, vy - 10, 2, vx, vy, 34); mg.addColorStop(0, rgba(tint, 0.55)); mg.addColorStop(1, rgba(tint, 0.12));
         x.fillStyle = mg; x.beginPath(); x.arc(vx, vy, 29, 0, TWO); x.fill(); x.strokeStyle = rgba(tint, 0.9); x.lineWidth = 2; x.stroke();
@@ -206,7 +217,7 @@
   }
   /** Draws the card and starts the download. Resolves when the file has been handed to the browser. */
   function download(spec, filename) {
-    var loads = (spec.tiles || []).filter(function (t) { return t && t.initials && !t.vec; }).map(loadPortrait);
+    var loads = (spec.tiles || []).filter(Boolean).map(function (t) { return t.initials && !t.vec ? loadPortrait(t) : /country|state/i.test(t.kind) ? loadFlag(t) : null; }).filter(Boolean);
     return Promise.all([fontsReady(), Promise.all(loads)]).then(function () {
       var c = draw(spec);
       return new Promise(function (resolve, reject) {

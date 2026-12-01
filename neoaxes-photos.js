@@ -42,6 +42,7 @@
     MAP[norm(p[0])] = all.map(function (f) { return BASE + f; });
   });
 
+  window.NeoFlagFiles = function (name) { return MAP[norm(name)] || null; };
   var css = document.createElement("style");
   css.textContent =
     ".pf-fl.has-ph{position:relative;width:96px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:rgba(255,255,255,.05)}" +
