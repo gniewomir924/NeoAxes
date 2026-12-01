@@ -41,7 +41,8 @@
     return h + "</svg>";
   }
   /* portraits: figures/thumbs/<name>.jpg, then figures/<name>.jpg, then initials */
-  function figSlug(n) { return n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function figSlug(n) { return n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").replace(/ø/g, "o").replace(/Ø/g, "O").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  window.NeoFigSlug = figSlug;
   function portraits(names) {
     return '<ul class="figs">' + names.map(function (n) {
       var ini = n.split(" ").filter(function (w) { return /^[A-ZÀ-Ž]/.test(w); }).map(function (w) { return w.charAt(0); });

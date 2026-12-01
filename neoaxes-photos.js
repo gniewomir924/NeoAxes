@@ -45,11 +45,24 @@
   var css = document.createElement("style");
   css.textContent =
     ".pf-fl.has-ph{position:relative;width:84px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:rgba(255,255,255,.05)}" +
-    ".pf-ph{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.3,1.2,.5,1)}.pf-card:hover .pf-ph{transform:scale(1.08)}" +
+    ".pf-ph.face{object-position:50% 18%}.pf-ph{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.3,1.2,.5,1)}.pf-card:hover .pf-ph{transform:scale(1.08)}" +
     ".pf-fl.has-ph .pf-svg,.pf-card:hover .pf-fl.has-ph .pf-svg{position:absolute;right:3px;bottom:3px;width:28px;height:28px;padding:2px;border-radius:50%;background:rgba(8,10,22,.78);transform:none}";
   document.head.appendChild(css);
 
+  /* figure cards: figures/thumbs/<name>.jpg, then figures/<name>.jpg; with neither, the card keeps its flower */
+  function enhanceFigures() {
+    var slug = window.NeoFigSlug; if (!slug) return;
+    app.querySelectorAll('[data-pf-panel="figures"] .pf-card:not([data-ph])').forEach(function (card) {
+      card.setAttribute("data-ph", "1");
+      var b = card.querySelector(".pf-t b"), fl = card.querySelector(".pf-fl"); if (!fl || !b) return;
+      var s = slug(b.textContent.replace(/\s*\([^)]*\)\s*$/, "")), c = ["figures/thumbs/" + s + ".jpg", "figures/" + s + ".jpg"], i = 0;
+      var img = new Image(); img.className = "pf-ph face"; img.alt = ""; img.width = 84; img.height = 64; img.loading = "lazy"; img.decoding = "async";
+      img.onerror = function () { i++; if (i < c.length) img.src = c[i]; else { img.remove(); fl.classList.remove("has-ph"); } };
+      fl.classList.add("has-ph"); fl.insertBefore(img, fl.firstChild); img.src = c[0];
+    });
+  }
   function enhance() {
+    enhanceFigures();
     app.querySelectorAll("#pf [data-pf-seg] .pf-card:not([data-ph])").forEach(function (card) {
       card.setAttribute("data-ph", "1");
       var b = card.querySelector(".pf-t b"), fl = card.querySelector(".pf-fl"), c = b && MAP[norm(b.textContent)];
