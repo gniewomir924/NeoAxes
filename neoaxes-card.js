@@ -1,7 +1,7 @@
 /* NeoAxes card: the shared 1080 x 1350 share image used by the political test and by NeoMind.
    Both tests build a plain "spec" and call NeoCard.download(spec, filename). The card shows the flower with each petal named,
    a closest-match row (tradition or school, figure, country or runner-up), and a key that spells out what every axis measures,
-   with both poles named and the reading marked on a track. No photographs: figures get a monogram medallion and
+   with both poles named and the reading marked on a track. Figures get their portrait in a round medallion (monogram if there is none) and
    every profile gets a little flower generated from its numbers.
 
    spec = {
@@ -61,6 +61,25 @@
   }
   function axisReading(a) { return reading(a.score, a.adjLeft || a.left, a.adjRight || a.right); }
 
+  /* portraits: the same files and focus points as the on-screen lists; any that fail to load fall back to the monogram */
+  function slugOf(name) {
+    var f = window.NeoFigSlug; return f ? f(String(name).replace(/\s*\([^)]*\)\s*$/, "")) : String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+  function loadPortrait(t) {
+    var s = slugOf(t.name), fr = window.NeoPhotoFraming || { SKIP: {}, FOCUS: {} };
+    if (fr.SKIP[s]) return Promise.resolve();
+    var urls = ["figures/thumbs/" + s + ".jpg", "figures/" + s + ".jpg"];
+    return urls.reduce(function (p, u) {
+      return p.then(function (ok) { if (ok) return ok; return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = u; }); });
+    }, Promise.resolve(null)).then(function (im) { if (im) { t._img = im; t._slug = s; } });
+  }
+  function photo(x, im, slug, cx, cy, r) {
+    var fr = (window.NeoPhotoFraming || { FOCUS: {} }).FOCUS[slug], f = (fr || "50% 18%").split(/\s+/), fx = parseFloat(f[0]) / 100, fy = parseFloat(f[1]) / 100;
+    var sc = Math.max(2 * r / im.naturalWidth, 2 * r / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+    var dx = cx - r - (w - 2 * r) * fx, dy = cy - r - (h - 2 * r) * fy;
+    x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TWO); x.clip(); x.drawImage(im, dx, dy, w, h); x.restore();
+  }
+
   /* ---------- drawing ---------- */
   function background(x, spec, tint, tint2) {
     var bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#080a16"); bg.addColorStop(1, "#04050a"); x.fillStyle = bg; x.fillRect(0, 0, W, H);
@@ -117,7 +136,8 @@
       else if (t.initials) {
         var mg = x.createRadialGradient(vx - 8, vy - 10, 2, vx, vy, 34); mg.addColorStop(0, rgba(tint, 0.55)); mg.addColorStop(1, rgba(tint, 0.12));
         x.fillStyle = mg; x.beginPath(); x.arc(vx, vy, 29, 0, TWO); x.fill(); x.strokeStyle = rgba(tint, 0.9); x.lineWidth = 2; x.stroke();
-        put(x, t.initials, vx, vy + 9, "800 24px " + DISPLAY, INK, "center", 0);
+        if (t._img) photo(x, t._img, t._slug, vx, vy, 29); else put(x, t.initials, vx, vy + 9, "800 24px " + DISPLAY, INK, "center", 0);
+        if (t._img) { x.strokeStyle = rgba(tint, 0.9); x.lineWidth = 2; x.beginPath(); x.arc(vx, vy, 29, 0, TWO); x.stroke(); }
       }
       var tw = w - 40, name = fit(x, t.name, function (z) { return "800 " + z + "px " + DISPLAY; }, 27, 17, tw, -0.5);
       put(x, name.t, X + 20, y + 98, name.f, INK, "left", -0.5);
@@ -186,7 +206,8 @@
   }
   /** Draws the card and starts the download. Resolves when the file has been handed to the browser. */
   function download(spec, filename) {
-    return fontsReady().then(function () {
+    var loads = (spec.tiles || []).filter(function (t) { return t && t.initials && !t.vec; }).map(loadPortrait);
+    return Promise.all([fontsReady(), Promise.all(loads)]).then(function () {
       var c = draw(spec);
       return new Promise(function (resolve, reject) {
         c.toBlob(function (b) {

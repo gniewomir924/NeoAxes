@@ -54,6 +54,7 @@
   /* picture framing: faces sit near the top, so cover-crop on a hand-set focus point; wide/group shots and non-portraits are handled by name */
   var SKIP = { dogen: 1, "otto-strasser": 1 };
   var FOCUS = { "andre-gorz": "84% 30%", "richard-rorty": "55% 20%", "t-m-scanlon": "48% 15%", "thomas-metzinger": "50% 35%", "james-p-cannon": "47% 25%", "thomas-nagel": "50% 35%", "simon-blackburn": "42% 22%", "ernest-mandel": "50% 30%", "miguel-reale": "58% 35%", "philippa-foot": "50% 25%" };
+  window.NeoPhotoFraming = { SKIP: SKIP, FOCUS: FOCUS };
   function fit(img, s) {
     if (FOCUS[s]) img.style.objectPosition = FOCUS[s];
     var w = img.naturalWidth, h = img.naturalHeight;
