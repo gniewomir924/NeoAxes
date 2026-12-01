@@ -472,7 +472,8 @@
   }
 
   /* ---------- share card (1080 x 1350 PNG) ---------- */
-  function card(res, title, top, code) {
+  /* the original plain card, kept as a fallback if neoaxes-card.js is missing or fails */
+  function legacyCard(res, title, top, code) {
     var c = document.createElement("canvas"); c.width = 1080; c.height = 1350; var x = c.getContext("2d");
     var bg = x.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, "#080a16"); bg.addColorStop(1, "#04050a"); x.fillStyle = bg; x.fillRect(0, 0, 1080, 1350);
     var big = 0; res.axes.forEach(function (a, i) { if (a.score !== null && (res.axes[big].score === null || Math.abs(a.score) > Math.abs(res.axes[big].score))) big = i; });
@@ -490,6 +491,39 @@
     });
     x.textAlign = "center"; x.fillStyle = "#8E96B5"; x.font = "500 20px 'DM Mono', monospace"; x.fillText(code, 540, 1300);
     c.toBlob(function (b) { var u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = "neoaxes-bloom.png"; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(u); }, 2000); }, "image/png");
+  }
+  /* the share card is drawn by neoaxes-card.js: named petals, closest tradition / figure / country, and a key to every axis */
+  function card(res, title, top, code) {
+    var NC = window.NeoCard; if (!NC) return legacyCard(res, title, top, code);
+    try {
+      var TR = window.TRAD || {}, P = window.NeoProfiles, ms = st.matches && st.matches.length ? st.matches : [top];
+      var vals = res.axes.map(function (a) { return a.score === null ? 0 : a.score; }), dim = res.axes.map(function (a) { return a.score === null; });
+      var bigOf = function (v) { var b = 0; v.forEach(function (z, i) { if (Math.abs(z) > Math.abs(v[b])) b = i; }); return b; };
+      var gap = function (m) { var g = m.gaps && m.gaps[0], ax = g && M.axes.filter(function (a) { return a.id === g.axis; })[0]; return ax ? "Differs most: " + ax.name : ""; };
+      var protoV = {}; M.prototypes.forEach(function (q) { protoV[q.id] = q.v; });
+      var tr = TR[top.id] || {}, tv = protoV[top.id], tint = COL[tv ? bigOf(tv) : 0], tiles = [];
+      tiles.push({ kind: "Closest tradition", name: top.name, note: (tr.m && tr.m[0]) || gap(top), pct: top.closeness, vec: tv, tint: tint });
+      if (tr.f && tr.f.length) tiles.push({ kind: "Closest figure", name: tr.f[0], note: "via " + top.name, initials: NC.initials(tr.f[0]), tint: tint });
+      if (P && P.COUNTRIES) {
+        var byId = {}; P.COUNTRIES.forEach(function (c) { byId[c.id] = c; });
+        var ranked = S.match({ axes: M.axes, scoring: M.scoring, prototypes: P.COUNTRIES.map(function (c) { return { id: c.id, name: c.name, desc: "", v: c.v }; }) }, res);
+        var now = ranked.filter(function (m) { return !byId[m.id].hist; })[0];
+        if (now) tiles.push({ kind: "Closest country", name: now.name, note: gap(now), pct: now.closeness, vec: byId[now.id].v, tint: COL[bigOf(byId[now.id].v)] });
+      }
+      var lead = -1; res.axes.forEach(function (a, i) { if (a.score !== null && (lead < 0 || Math.abs(a.score) > Math.abs(res.axes[lead].score))) lead = i; });
+      var sub = ""; if (lead >= 0) { var rd = NC.reading(res.axes[lead].score, M.axes[lead].left, M.axes[lead].right); sub = "Strongest pull: " + M.axes[lead].name + " · " + rd.text + (rd.n ? " (" + rd.n + ")" : ""); }
+      var spec = {
+        brand: "NeoAxes", tag: "AN EIGHT-AXIS POLITICAL TEST", title: title, subtitle: sub, code: code,
+        note: "A thinking tool, not a diagnosis. Figures and countries are loose reference points, not measured one by one.",
+        tint: lead >= 0 ? COL[lead] : COL[0],
+        axes: M.axes.map(function (ax, i) { return { name: ax.name, left: ax.left, right: ax.right, score: res.axes[i].score, color: COL[i] }; }),
+        petalOrder: null,
+        flower: function (x, cx, cy, R) { drawFlower(x, cx, cy, R, vals, { glow: true, dim: dim }); },
+        mini: function (x, cx, cy, R, v) { drawFlower(x, cx, cy, R, v, {}); },
+        tiles: tiles
+      };
+      NC.download(spec, "neoaxes-bloom.png").catch(function () { legacyCard(res, title, top, code); });
+    } catch (e) { legacyCard(res, title, top, code); }
   }
   window.NeoBloom = { hear: hear, replay: replay, stopReplay: stopReplay, card: card, drawFlower: drawFlower };
 })();
