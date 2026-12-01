@@ -344,7 +344,8 @@
     x.restore();
   }
   /** Same layout as the political card: glow tinted by the strongest axis, the real petals, title, closest school, eight bars, code. */
-  function card() {
+  /* the original plain card, kept as a fallback if neoaxes-card.js is missing or fails */
+  function legacyCard() {
     var res = st.result, c = document.createElement("canvas"), x, tint = hexOf(AX[strongest(res)].c), bg, gl, fs;
     c.width = 1080; c.height = 1350; x = c.getContext("2d");
     bg = x.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, "#080a16"); bg.addColorStop(1, "#04050a"); x.fillStyle = bg; x.fillRect(0, 0, 1080, 1350);
@@ -364,6 +365,33 @@
     });
     x.textAlign = "center"; x.fillStyle = "#8E96B5"; x.font = "500 20px 'DM Mono', monospace"; x.fillText(st.code, 540, 1300);
     c.toBlob(function (b) { var u = URL.createObjectURL(b), l = document.createElement("a"); l.href = u; l.download = "neomind-flower.png"; document.body.appendChild(l); l.click(); document.body.removeChild(l); setTimeout(function () { URL.revokeObjectURL(u); }, 2000); }, "image/png");
+  }
+  /* the share card is drawn by neoaxes-card.js: named petals, closest school / thinker, and a key to every axis */
+  function card() {
+    var NC = window.NeoCard; if (!NC || !bloomOK()) return legacyCard();
+    try {
+      var res = st.result, ms = st.matches || [], top = ms[0]; if (!top) return legacyCard();
+      var bigOf = function (v) { var b = 0; v.forEach(function (z, i) { if (Math.abs(z) > Math.abs(v[b])) b = i; }); return b; };
+      var gap = function (m) { var g = m.gaps && m.gaps[0]; return g && AX[g.axis] ? "Differs most: " + AX[g.axis].name : ""; };
+      var plainName = function (n) { return String(n).replace(/\s*\([^)]*\)\s*$/, ""); };
+      var tint = hexOf(AX[bigOf(top.s.v)].c), tiles = [];
+      tiles.push({ kind: "Closest school", name: top.s.name, note: gap(top), pct: top.closeness, vec: top.s.v, tint: tint });
+      if (top.s.who && top.s.who.length) tiles.push({ kind: "Closest thinker", name: plainName(top.s.who[0]), note: "via " + top.s.name, initials: NC.initials(plainName(top.s.who[0])), tint: tint });
+      if (ms[1]) tiles.push({ kind: "Runner-up school", name: ms[1].s.name, note: gap(ms[1]), pct: ms[1].closeness, vec: ms[1].s.v, tint: hexOf(AX[bigOf(ms[1].s.v)].c) });
+      var lead = strongest(res), rd = NC.reading(res.axes[lead].score, AX[lead].adjL || AX[lead].L, AX[lead].adjR || AX[lead].R);
+      var spec = {
+        brand: "NeoMind", tag: "A PHILOSOPHY TEST · NEOAXES", title: st.title.text, code: st.code,
+        subtitle: res.axes[lead].score === null ? "" : "Strongest pull: " + AX[lead].name + " · " + rd.text + (rd.n ? " (" + rd.n + ")" : ""),
+        note: "A thinking tool, not a diagnosis. Thinkers are linked through your closest school, not measured one by one.",
+        tint: hexOf(AX[lead].c),
+        axes: AX.map(function (ax, i) { return { name: ax.name, left: ax.L, right: ax.R, adjLeft: ax.adjL, adjRight: ax.adjR, score: res.axes[i].score, color: hexOf(ax.c) }; }),
+        petalOrder: PORD,
+        flower: function (x, cx, cy, R) { window.NeoBloom.drawFlower(x, cx, cy, R, bloomVals(res), { glow: true, dim: bloomDim(res) }); },
+        mini: function (x, cx, cy, R, v) { window.NeoBloom.drawFlower(x, cx, cy, R, byPalette(v), {}); },
+        tiles: tiles
+      };
+      NC.download(spec, "neomind-flower.png").catch(function () { legacyCard(); });
+    } catch (e) { legacyCard(); }
   }
 
   /* ================= events ================= */
