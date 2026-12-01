@@ -44,11 +44,30 @@
 
   var css = document.createElement("style");
   css.textContent =
-    ".pf-fl.has-ph{position:relative;width:84px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:rgba(255,255,255,.05)}" +
-    ".pf-ph.face{object-position:50% 18%}.pf-ph{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.3,1.2,.5,1)}.pf-card:hover .pf-ph{transform:scale(1.08)}" +
+    ".pf-fl.has-ph{position:relative;width:96px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:rgba(255,255,255,.05)}" +
+    ".pf-fl.has-ph.person{width:66px;height:88px}" +
+    ".pf-ph{display:block;width:100%;height:100%;object-fit:contain;transition:transform .5s cubic-bezier(.3,1.2,.5,1)}.pf-ph.face{object-fit:cover;object-position:50% 18%}.pf-ph.wide{object-fit:contain}.fig img.wide{object-fit:contain}" +
+    ".pf-ph.dummy{transition:transform .5s cubic-bezier(.3,1.2,.5,1)}.pf-card:hover .pf-ph{transform:scale(1.08)}" +
     ".pf-fl.has-ph .pf-svg,.pf-card:hover .pf-fl.has-ph .pf-svg{position:absolute;right:3px;bottom:3px;width:28px;height:28px;padding:2px;border-radius:50%;background:rgba(8,10,22,.78);transform:none}";
   document.head.appendChild(css);
 
+  /* picture framing: faces sit near the top, so cover-crop on a hand-set focus point; wide/group shots and non-portraits are handled by name */
+  var SKIP = { dogen: 1, "otto-strasser": 1 };
+  var FOCUS = { "andre-gorz": "84% 30%", "richard-rorty": "55% 20%", "t-m-scanlon": "48% 15%", "thomas-metzinger": "50% 35%", "james-p-cannon": "47% 25%", "thomas-nagel": "50% 35%", "simon-blackburn": "42% 22%", "ernest-mandel": "50% 30%", "miguel-reale": "58% 35%", "philippa-foot": "50% 25%" };
+  function fit(img, s) {
+    if (FOCUS[s]) img.style.objectPosition = FOCUS[s];
+    var w = img.naturalWidth, h = img.naturalHeight;
+    if (w && h && w / h > 2.2 && !FOCUS[s]) img.classList.add("wide");
+  }
+  function fixPortraits() {
+    app.querySelectorAll(".fig:not([data-fx])").forEach(function (f) {
+      f.setAttribute("data-fx", "1");
+      var img = f.querySelector("img"); if (!img) return;
+      var m = /figures\/(?:thumbs\/)?([^\/.]+)\./.exec(img.getAttribute("src") || ""), s = m && m[1]; if (!s) return;
+      if (SKIP[s]) { img.remove(); return; }
+      fit(img, s); img.addEventListener("load", function () { fit(img, s); });
+    });
+  }
   /* figure cards: figures/thumbs/<name>.jpg, then figures/<name>.jpg; with neither, the card keeps its flower */
   function enhanceFigures() {
     var slug = window.NeoFigSlug; if (!slug) return;
@@ -56,18 +75,19 @@
       card.setAttribute("data-ph", "1");
       var b = card.querySelector(".pf-t b"), fl = card.querySelector(".pf-fl"); if (!fl || !b) return;
       var s = slug(b.textContent.replace(/\s*\([^)]*\)\s*$/, "")), c = ["figures/thumbs/" + s + ".jpg", "figures/" + s + ".jpg"], i = 0;
-      var img = new Image(); img.className = "pf-ph face"; img.alt = ""; img.width = 84; img.height = 64; img.loading = "lazy"; img.decoding = "async";
-      img.onerror = function () { i++; if (i < c.length) img.src = c[i]; else { img.remove(); fl.classList.remove("has-ph"); } };
-      fl.classList.add("has-ph"); fl.insertBefore(img, fl.firstChild); img.src = c[0];
+      if (SKIP[s]) return;
+      var img = new Image(); img.className = "pf-ph face"; img.alt = ""; img.width = 66; img.height = 88; img.loading = "lazy"; img.decoding = "async";
+      img.onerror = function () { i++; if (i < c.length) img.src = c[i]; else { img.remove(); fl.classList.remove("has-ph", "person"); } };
+      fl.classList.add("has-ph", "person"); fl.insertBefore(img, fl.firstChild); fit(img, s); img.onload = function () { fit(img, s); }; img.src = c[0];
     });
   }
   function enhance() {
-    enhanceFigures();
+    enhanceFigures(); fixPortraits();
     app.querySelectorAll("#pf [data-pf-seg] .pf-card:not([data-ph])").forEach(function (card) {
       card.setAttribute("data-ph", "1");
       var b = card.querySelector(".pf-t b"), fl = card.querySelector(".pf-fl"), c = b && MAP[norm(b.textContent)];
       if (!fl || !c) return;
-      var img = new Image(), i = 0; img.className = "pf-ph"; img.alt = ""; img.width = 84; img.height = 64; img.loading = "lazy"; img.decoding = "async";
+      var img = new Image(), i = 0; img.className = "pf-ph"; img.alt = ""; img.width = 96; img.height = 64; img.loading = "lazy"; img.decoding = "async";
       img.onerror = function () { i++; if (i < c.length) img.src = c[i]; else { img.remove(); fl.classList.remove("has-ph"); } };
       fl.classList.add("has-ph"); fl.insertBefore(img, fl.firstChild); img.src = c[0];
     });
