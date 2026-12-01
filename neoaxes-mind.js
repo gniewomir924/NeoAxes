@@ -294,9 +294,17 @@
   function schoolList(ms, openFirst) {
     return ms.map(function (m, k) {
       var s = m.s, c = pct(m.closeness);
-      return '<details class="trad"' + (openFirst && k === 0 ? " open" : "") + '><summary><span class="tn">' + esc(s.name) + '</span><span class="tbar"><i style="width:' + c + '%"></i></span><span class="tp">' + c + "%</span></summary><div class=\"tbody\"><p>" + esc(s.d) + "</p><p><b>Associated thinkers:</b> " + s.who.map(esc).join(" · ") + "</p><p><b>What supporters emphasise:</b> " + esc(s.pro) + "</p><p><b>What critics say:</b> " + esc(s.con) + "</p>" +
+      return '<details class="trad"' + (openFirst && k === 0 ? " open" : "") + '><summary><span class="tn">' + esc(s.name) + '</span><span class="tbar"><i style="width:' + c + '%"></i></span><span class="tp">' + c + "%</span></summary><div class=\"tbody\"><p>" + esc(s.d) + "</p><p><b>Associated thinkers:</b></p>" + thinkerFigs(s.who) + "<p><b>What supporters emphasise:</b> " + esc(s.pro) + "</p><p><b>What critics say:</b> " + esc(s.con) + "</p>" +
         (m.gaps.length ? "<p><b>Biggest differences from you:</b> " + m.gaps.map(function (g) { var ax = AX[g.axis]; return esc(ax.name) + " (you are more " + (g.gap > 0 ? ax.R : ax.L).toLowerCase() + ")"; }).join(", ") + ".</p>" : "") + "</div></details>";
     }).join("");
+  }
+  /* portraits: figures/thumbs/<name>.jpg, then figures/<name>.jpg, then initials (same markup and fallback as the political lists) */
+  function thinkerFigs(names) {
+    var slug = window.NeoFigSlug || function (n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
+    return '<ul class="figs">' + names.map(function (n) {
+      var pn = String(n).replace(/\s*\([^)]*\)\s*$/, ""), w = pn.split(" ").filter(function (x) { return /^[A-ZÀ-Ž]/.test(x); }).map(function (x) { return x.charAt(0); });
+      return '<li title="' + esc(n) + '"><span class="fig" data-ini="' + esc(w.length > 1 ? w[0] + w[w.length - 1] : w.join("")) + '"><img src="figures/thumbs/' + slug(pn) + '.jpg" alt="" loading="lazy" decoding="async"></span><span>' + esc(pn) + "</span></li>";
+    }).join("") + "</ul>";
   }
   function summaryText() {
     var res = st.result; return "NeoMind: " + st.title.text + (st.matches[0] ? "\nClosest school: " + st.matches[0].s.name + " (" + pct(st.matches[0].closeness) + "% match)" : "") + "\n" + AX.map(function (ax, i) { return ax.name + ": " + leanText(res.axes[i], ax) + (res.axes[i].score !== null ? " (" + sgn(res.axes[i].score) + ")" : ""); }).join("\n") + "\nCode: " + st.code;
