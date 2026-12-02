@@ -176,6 +176,10 @@
       (t.m || []).slice(0, take[k]).forEach(function (x) { if (!seenM[x]) { seenM[x] = 1; mv.push({ name: x, via: m.name, close: m.closeness, v: v }); } });
       (t.f || []).slice(0, takeF[k]).forEach(function (x) { if (!seenF[x]) { seenF[x] = 1; fg.push({ name: x, via: m.name, close: m.closeness, v: v }); } });
     });
+    if (window.NeoFigures) {
+      /* figures are scored on the axes themselves, so rank them by distance from you, not by their tradition */
+      try { fg = window.NeoFigures.match(S, res).slice(0, 8).map(function (m) { return { name: m.name, via: "", close: m.closeness, v: m.v, gaps: m.gaps }; }); } catch (e) {}
+    }
     var tabs = ["countries", "movements", "figures"].map(function (k, i) { return '<button type="button" role="tab" class="pf-tab" data-pf="' + k + '" aria-selected="' + (i === 0) + '">' + TAB_LABEL[k] + "</button>"; }).join("");
     var segs = SEGS.map(function (s, i) { return '<button type="button" class="pf-seg" data-seg="' + s[0] + '" aria-pressed="' + (i === 0) + '">' + s[1] + "</button>"; }).join("");
     var grids = SEGS.map(function (s, i) { return '<div class="pf-grid" data-pf-seg="' + s[0] + '"' + (i ? " hidden" : "") + ">" + lists[s[0]].map(cCard).join("") + "</div>"; }).join("");
@@ -184,13 +188,13 @@
       '<div class="pf-tabs" role="tablist" aria-label="Kinds of profile">' + tabs + "</div>" +
       '<div data-pf-panel="countries" role="tabpanel"><div class="pf-segs" role="group" aria-label="Which countries to show">' + segs + "</div>" + grids + "</div>" +
       '<div class="pf-grid" data-pf-panel="movements" role="tabpanel" hidden>' + mv.map(function (x) { return card(x.name, "via " + x.via, x.v, x.close, ""); }).join("") + "</div>" +
-      '<div class="pf-grid" data-pf-panel="figures" role="tabpanel" hidden>' + fg.map(function (x) { return card(x.name, "via " + x.via, x.v, x.close, "", initialsOf(x.name)); }).join("") + "</div>" +
+      '<div class="pf-grid" data-pf-panel="figures" role="tabpanel" hidden>' + fg.map(function (x) { return card(x.name, x.gaps ? pct(x.close) + "% close" : "via " + x.via, x.v, x.close, x.gaps ? gapNote(M, x.gaps) : "", initialsOf(x.name)); }).join("") + "</div>" +
       '<p class="pf-note" id="pf-note">' + NOTES.countries + "</p></section>";
   }
   var NOTES = {
     countries: "Countries and historical states are rough reference points based on the author’s judgement of policy and political culture, not survey data. A state is not a person, and regimes changed over time, so each historical entry blends its whole period. Appearing here is a comparison of shapes, not an endorsement.",
     movements: "Movements and figures come from your closest traditions. Being associated with a tradition does not mean someone shared every one of your views.",
-    figures: "Movements and figures come from your closest traditions. Being associated with a tradition does not mean someone shared every one of your views."
+    figures: "Each figure is placed on the eight axes from what they argued and did (the author's rough judgement, not a measurement), then ranked by distance from your result. People changed over time, and being close is a comparison of shapes, not an endorsement."
   };
   document.addEventListener("click", function (e) {
     var sg = e.target.closest && e.target.closest(".pf-seg");

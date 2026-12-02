@@ -23,7 +23,7 @@
     while (left) { left = false; shuffle(M.axes.map(function (a) { return a.id; })).forEach(function (id) { if (by[id].length) { out.push(by[id].shift().id); left = true; } }); }
     return out;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ mode: st.mode, order: st.order, idx: st.idx, answers: st.answers })); } catch (e) {} }
+  function save() { if (st.refine) return; try { localStorage.setItem(KEY, JSON.stringify({ mode: st.mode, order: st.order, idx: st.idx, answers: st.answers })); } catch (e) {} }
   function load() { try { var d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && d.order && d.order.length && d.idx > 0 && d.idx < d.order.length && d.order.every(function (id) { return BY[id]; })) return d; } catch (e) {} return null; }
   function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} }
   function pctText(x) { return Math.round(x * 100); }
@@ -157,13 +157,13 @@
   }
 
   /* ---------- quiz ---------- */
-  function startQuiz(mode) { wipe(); st.mode = mode; st.order = buildOrder(mode); st.idx = 0; st.answers = {}; st.result = null; st.fromCode = false; st.last = null; go("test"); renderQuiz(); }
+  function startQuiz(mode) { wipe(); st.refine = false; st.refined = false; st.extra = []; st.mode = mode; st.order = buildOrder(mode); st.idx = 0; st.answers = {}; st.result = null; st.fromCode = false; st.last = null; go("test"); renderQuiz(); }
   function renderQuiz() {
     setScreen("quiz"); var id = st.order[st.idx], it = BY[id], total = st.order.length, ax = M.axes.filter(function (a) { return a.id === it.axis; })[0];
     document.title = "NeoAxes · " + (st.idx + 1) + " of " + total;
     $app.innerHTML =
       '<section class="quiz"><div class="qtop"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + st.idx + '"><i style="width:' + (st.idx / total * 100) + '%"></i></div>' +
-      '<p class="count"><b>' + (st.idx + 1) + "</b> / " + total + " · " + MODES[st.mode].name + "</p></div>" +
+      '<p class="count"><b>' + (st.idx + 1) + "</b> / " + total + " · " + (st.refine ? "Follow-up statements" : MODES[st.mode].name) + "</p></div>" +
       '<p class="qaxis" style="--c:var(--c-' + ax.id + ')">' + esc(ax.name) + "</p>" +
       '<h2 class="statement" id="stmt" aria-live="polite">' + esc(it.text) + "</h2>" + fanHTML(it.axis) +
       '<div class="qnav"><button class="btn ghost" data-action="back"' + (st.idx === 0 ? " disabled" : "") + '>Back</button><button class="btn ghost" data-action="skip">Skip</button><button class="btn ghost" data-action="quit">Finish early</button></div>' +
@@ -177,7 +177,45 @@
     timer = setTimeout(function () { if (st.idx + 1 >= st.order.length) finish(); else { st.idx++; save(); renderQuiz(); } }, v == null ? 0 : 230);
   }
   function back() { if (st.idx === 0) return; clearTimeout(timer); st.idx--; save(); renderQuiz(); }
-  function finish() { clearTimeout(timer); st.result = S.score(M, ITEMS, st.answers, st.mode); st.fromCode = false; wipe(); renderResults(); go("result/" + st.code); }
+  function finish() { clearTimeout(timer); if (st.refine) { st.order = (st.base || []).concat(st.order); st.refine = false; st.refined = true; } st.result = S.score(M, ITEMS, st.answers, st.refined ? "long" : st.mode); st.fromCode = false; wipe(); renderResults(); go("result/" + st.code); }
+
+  /* ---------- follow-ups: a few extra statements when the closest matches are nearly tied ---------- */
+  function protoVec(id) { var p = M.prototypes.filter(function (q) { return q.id === id; })[0]; return p ? p.v : null; }
+  /** Ids of unseen statements on the axes where your closest candidates differ most (empty when no follow-up is needed). */
+  function refineQuestions(res, ms) {
+    if (st.fromCode || st.mode === "long" || (st.extra || []).length >= 20 || !res || !ms || ms.length < 2 || !st.order.length) return { ids: [], why: "" };
+    var NF = window.NeoFigures, fm = []; try { fm = NF ? NF.match(S, res) : []; } catch (e) {}
+    var tie = ms[0].closeness - ms[1].closeness < 0.01, figTie = fm.length > 1 && fm[0].closeness - fm[1].closeness < 0.005;
+    var missing = res.axes.some(function (a) { return a.score === null; });
+    if (!tie && !figTie && !missing) return { ids: [], why: "" };
+    var cands = ms.slice(0, 3).map(function (m) { return protoVec(m.id); }).concat(fm.slice(0, 3).map(function (m) { return m.v; })).filter(Boolean);
+    var seen = {}; st.order.concat(st.extra || []).forEach(function (id) { seen[id] = 1; });
+    var ranked = M.axes.map(function (ax, i) {
+      var spread = 0; for (var a = 0; a < cands.length; a++) for (var b = a + 1; b < cands.length; b++) spread += Math.abs(cands[a][i] - cands[b][i]);
+      var r = res.axes[i], unc = r.score === null ? 1 : Math.min(1, r.se || 0.3);
+      return { i: i, w: (r.score === null ? 5 : spread) * ax.weight * (0.5 + unc) };
+    }).sort(function (x, y) { return y.w - x.w; });
+    var ids = [], dir = 1;
+    ranked.slice(0, 5).forEach(function (r) {
+      var pool = ITEMS.filter(function (it) { return it.axis === M.axes[r.i].id && !seen[it.id]; });
+      for (var k = 0; k < 2; k++) {
+        var pick = pool.filter(function (it) { return it.key === dir; })[0] || pool[0]; if (!pick) break;
+        ids.push(pick.id); pool = pool.filter(function (it) { return it !== pick; }); dir = -dir;
+      }
+    });
+    ids = shuffle(ids.slice(0, 10));
+    var why = missing ? "Some axes have too few answers for a firm reading." : tie ? "Your closest traditions, " + ms[0].name + " and " + ms[1].name + ", are nearly tied." : "Your two closest figures are nearly tied.";
+    return { ids: ids, why: why };
+  }
+  function refinePanel(res, ms) {
+    var q = refineQuestions(res, ms); if (!q.ids.length) return "";
+    return '<section class="panel" style="margin-bottom:1.2rem"><h3>Sharpen your result</h3><p class="sub">' + esc(q.why) + " " + q.ids.length + " more statements, chosen to tell your closest matches apart, can settle it.</p>" +
+      '<div class="actions"><button class="btn primary" data-action="refine">Answer ' + q.ids.length + " more</button></div></section>";
+  }
+  function startRefine() {
+    var q = refineQuestions(st.result, st.matches); if (!q.ids.length) return;
+    st.base = st.order; st.extra = (st.extra || []).concat(q.ids); st.order = q.ids; st.idx = 0; st.refine = true; st.last = null; go("test"); renderQuiz();
+  }
 
   /* ---------- results ---------- */
   function lean(a, ax) {
@@ -235,12 +273,12 @@
     document.title = "NeoAxes · " + title.text; st.matches = ms; st.title = title; st.code = code;
     var n8 = res.axes.filter(function (a) { return a.score !== null; }).length;
     $app.innerHTML =
-      '<section class="results"><div class="hero"><div class="hero-t"><p class="eyebrow">' + (st.fromCode ? "A shared result" : "Your reading · " + res.answered + " of " + res.total + " statements · " + MODES[st.mode].name) + "</p>" +
+      '<section class="results"><div class="hero"><div class="hero-t"><p class="eyebrow">' + (st.fromCode ? "A shared result" : "Your reading · " + res.answered + " of " + res.total + " statements · " + MODES[st.mode].name + (st.refined ? " + follow-ups" : "")) + "</p>" +
       '<h1 class="rtitle">' + esc(title.text) + "</h1>" +
       (n8 ? '<p class="rsub">Closest tradition: <b>' + esc(ms[0].name) + "</b>, a " + pctText(ms[0].closeness) + "% match" + (n8 < NA ? " (using " + n8 + " of " + NA + " axes)" : "") + ".</p>" : '<p class="rsub">Not enough answers to place you yet. Answer at least ' + (st.mode === "quick" ? 3 : 5) + " statements per axis for a full reading.</p>") +
       '<div class="actions"><button class="btn primary" data-action="card">Download bloom card</button><button class="btn" data-action="hear">Hear your bloom</button>' + (st.fromCode ? "" : '<button class="btn" data-action="replay">Watch it form</button>') +
       '<button class="btn" data-action="copysummary">Copy summary</button><button class="btn ghost" data-action="again">Take it again</button></div><p class="toast" id="toast" role="status"></p></div>' +
-      '<div class="res-flower" id="res-flower" aria-hidden="true"></div></div>' +
+      '<div class="res-flower" id="res-flower" aria-hidden="true"></div></div>' + refinePanel(res, ms) +
       '<div class="grid2">' +
       '<section class="panel"><h3>Your signature</h3>' + (sig.length ? sig.map(function (s) { return '<p class="sig-row">' + '<span class="pair"><i style="background:var(--c-' + M.axes[s.a].id + ')"></i><i style="background:var(--c-' + M.axes[s.b].id + ')"></i></span>' + esc(s.text) + "</p>"; }).join("") : '<p class="muted">No strong two-axis combination stands out. Your views are spread fairly evenly.</p>') +
       '<h3 class="h3b">Where you pull both ways</h3>' + (nu.length ? nu.map(function (x) { return '<div class="nuance" style="--c:var(--c-' + M.axes[x.i].id + ')"><b>' + esc(M.axes[x.i].name) + '</b><p>You answered <em>' + STANCE[x.pos.r - 1][1].toLowerCase() + "</em> to “" + esc(x.pos.it.text) + "” but <em>" + STANCE[x.neg.r - 1][1].toLowerCase() + "</em> to “" + esc(x.neg.it.text) + "”.</p></div>"; }).join("") : '<p class="muted">' + (st.fromCode ? "Individual answers are not stored in a code, so this section is only available on your own device." : "Your answers are consistent within each axis. Nothing pulls hard in two directions.") + "</p>") + "</section>" +
@@ -280,7 +318,8 @@
     if (window.NeoBloom && a !== "replay") window.NeoBloom.stopReplay();
     if (a === "answer") answer(parseInt(t.getAttribute("data-v"), 10));
     else if (a === "start") startQuiz(t.getAttribute("data-mode"));
-    else if (a === "resume") { var d = load(); if (d) { st.mode = d.mode; st.order = d.order; st.idx = d.idx; st.answers = d.answers; go("test"); renderQuiz(); } }
+    else if (a === "refine") startRefine();
+    else if (a === "resume") { var d = load(); if (d) { st.refine = false; st.refined = false; st.extra = []; st.mode = d.mode; st.order = d.order; st.idx = d.idx; st.answers = d.answers; go("test"); renderQuiz(); } }
     else if (a === "back") back();
     else if (a === "skip") answer(null);
     else if (a === "quit") { if (Object.keys(st.answers).length < 5) { renderIntro(); wipe(); go(""); } else finish(); }
