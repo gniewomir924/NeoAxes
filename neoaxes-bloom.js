@@ -507,7 +507,7 @@
       if (P && P.COUNTRIES) {
         var byId = {}; P.COUNTRIES.forEach(function (c) { byId[c.id] = c; });
         var ranked = S.match({ axes: M.axes, scoring: M.scoring, prototypes: P.COUNTRIES.map(function (c) { return { id: c.id, name: c.name, desc: "", v: c.v }; }) }, res);
-        var now = ranked.filter(function (m) { return !byId[m.id].hist; })[0];
+        var now = ranked[0]; /* modern or historical */
         if (now) tiles.push({ kind: "Closest country", name: now.name, note: gap(now), pct: now.closeness, vec: byId[now.id].v, tint: COL[bigOf(byId[now.id].v)] });
       }
       var lead = -1; res.axes.forEach(function (a, i) { if (a.score !== null && (lead < 0 || Math.abs(a.score) > Math.abs(res.axes[lead].score))) lead = i; });
