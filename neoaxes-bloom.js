@@ -503,7 +503,12 @@
       var protoV = {}; M.prototypes.forEach(function (q) { protoV[q.id] = q.v; });
       var tr = TR[top.id] || {}, tv = protoV[top.id], tint = COL[tv ? bigOf(tv) : 0], tiles = [];
       tiles.push({ kind: "Closest tradition", name: top.name, note: (tr.m && tr.m[0]) || gap(top), pct: top.closeness, vec: tv, tint: tint });
-      if (tr.f && tr.f.length) tiles.push({ kind: "Closest figure", name: tr.f[0], note: "via " + top.name, initials: NC.initials(tr.f[0]), tint: tint });
+      var NF = window.NeoFigures, fig = null;
+      try { fig = NF ? NF.match(S, res)[0] : null; } catch (e) {}
+      if (fig) {
+        var cmp = NF.compare(res, fig.v);
+        tiles.push({ kind: "Closest figure", name: fig.name, note: cmp.agree.length ? "Agree: " + cmp.agree[0] + " · Differ: " + cmp.differ[0] : gap(fig), pct: fig.closeness, initials: NC.initials(fig.name), tint: COL[bigOf(fig.v)] });
+      } else if (tr.f && tr.f.length) tiles.push({ kind: "Closest figure", name: tr.f[0], note: "via " + top.name, initials: NC.initials(tr.f[0]), tint: tint });
       if (P && P.COUNTRIES) {
         var byId = {}; P.COUNTRIES.forEach(function (c) { byId[c.id] = c; });
         var ranked = S.match({ axes: M.axes, scoring: M.scoring, prototypes: P.COUNTRIES.map(function (c) { return { id: c.id, name: c.name, desc: "", v: c.v }; }) }, res);
