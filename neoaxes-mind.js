@@ -345,6 +345,7 @@
   }
   /** Same layout as the political card: glow tinted by the strongest axis, the real petals, title, closest school, eight bars, code. */
   function card() {
+    if (window.NeoCard) { window.NeoCard.mind(st, function (x, cx, cy, R) { if (bloomOK()) window.NeoBloom.drawFlower(x, cx, cy, R, bloomVals(st.result), { glow: true, dim: bloomDim(st.result) }); else { x.save(); x.translate(cx - 540 * R / 330, cy - 470 * R / 330); x.scale(R / 330, R / 330); flatFlower(x, st.result); x.restore(); } }); return; }
     var res = st.result, c = document.createElement("canvas"), x, tint = hexOf(AX[strongest(res)].c), bg, gl, fs;
     c.width = 1080; c.height = 1350; x = c.getContext("2d");
     bg = x.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, "#080a16"); bg.addColorStop(1, "#04050a"); x.fillStyle = bg; x.fillRect(0, 0, 1080, 1350);
