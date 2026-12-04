@@ -5,7 +5,7 @@
   ITEMS.forEach(function (i) { BY[i.id] = i; });
   var $app = document.getElementById("app"), KEY = "neoaxes.v2", timer = null;
   var MODES = {
-    long: { name: "Deep reading", min: 20, note: "Every statement, 25 per axis. The most precise reading." },
+    long: { name: "Deep reading", min: 20, note: "Every statement, 33 per axis, including the niche ones. The most precise reading." },
     standard: { name: "Standard", min: 10, note: "12 statements per axis. A solid reading in about ten minutes." },
     quick: { name: "Quick", min: 5, note: "6 statements per axis. A first sketch: wider margins of error." }
   };
@@ -190,6 +190,7 @@
     if (!tie && !figTie && !missing) return { ids: [], why: "" };
     var cands = ms.slice(0, 3).map(function (m) { return protoVec(m.id); }).concat(fm.slice(0, 3).map(function (m) { return m.v; })).filter(Boolean);
     var seen = {}; st.order.concat(st.extra || []).forEach(function (id) { seen[id] = 1; });
+    var fringe = cands.filter(function (v) { return v.reduce(function (s, x) { return s + Math.abs(x); }, 0) / v.length > 0.55; }).length >= cands.length / 2;
     var ranked = M.axes.map(function (ax, i) {
       var spread = 0; for (var a = 0; a < cands.length; a++) for (var b = a + 1; b < cands.length; b++) spread += Math.abs(cands[a][i] - cands[b][i]);
       var r = res.axes[i], unc = r.score === null ? 1 : Math.min(1, r.se || 0.3);
@@ -198,6 +199,7 @@
     var ids = [], dir = 1;
     ranked.slice(0, 5).forEach(function (r) {
       var pool = ITEMS.filter(function (it) { return it.axis === M.axes[r.i].id && !seen[it.id]; });
+      if (fringe) pool.sort(function (x, y) { return (+/\d+/.exec(y.id)[0] > 25) - (+/\d+/.exec(x.id)[0] > 25); }); /* far-edge candidates: ask the niche statements first */
       for (var k = 0; k < 2; k++) {
         var pick = pool.filter(function (it) { return it.key === dir; })[0] || pool[0]; if (!pick) break;
         ids.push(pick.id); pool = pool.filter(function (it) { return it !== pick; }); dir = -dir;
