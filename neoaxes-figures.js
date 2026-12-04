@@ -109,6 +109,15 @@
     "Eugene V. Debs": [0.85, 0.5, -0.5, -0.7, 0.1, 0.2, 0.3, -0.9],
     "Salvador Allende": [0.85, 0.55, -0.5, -0.3, 0.2, -0.2, 0.3, -0.4],
     "Michael Harrington": [0.75, 0.65, -0.4, -0.5, 0.3, -0.1, 0.3, -0.4],
+    /* Paetelian, Nazi-Maoist, Fiumanist */
+    "Karl Otto Paetel": [0.85, -0.1, 0.4, 0.75, 0.2, 0.9, 0.1, 0.4],
+    "Richard Scheringer": [0.9, -0.1, 0.6, 0.6, 0, 0.9, 0.2, 0.5],
+    "Franco Freda": [0.85, -0.85, 0.9, 0.95, -0.1, 0.95, -0.1, 0.9],
+    "Jean Thiriart": [0.8, -0.5, 0.8, 0.95, -0.1, 0.9, 0.3, 0.9],
+    "Luc Michel": [0.8, -0.5, 0.85, 0.9, -0.1, 0.85, 0.2, 0.85],
+    "Gabriele D'Annunzio": [0.4, 0.1, 0.4, 0.95, 0, 0.85, 0.6, 0.95],
+    "Alceste De Ambris": [0.65, 0.4, 0.1, 0.7, 0, 0.7, 0.4, 0.5],
+    "Guido Keller": [0.2, 0.5, -0.1, 0.8, 0.3, 0.9, 0.6, 0.8],
     /* national syndicalist, Falangist, Strasserist, national Bolshevik, integralist */
     "Georges Valois": [0.55, -0.05, 0.65, 0.85, -0.1, 0.8, 0.3, 0.8],
     "Hubert Lagardelle": [0.65, 0, 0.55, 0.5, 0, 0.6, 0.3, 0.4],
