@@ -13,7 +13,7 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
 /* ---- the data itself ---- */
 var audit = E.validate(MODEL, ITEMS);
-test("model and 200 items are structurally valid (" + ITEMS.length + " items, " + NA + " axes, " + MODEL.prototypes.length + " traditions)", function () { assert.deepStrictEqual(audit.problems, []); });
+test("model and 264 items are structurally valid (" + ITEMS.length + " items, " + NA + " axes, " + MODEL.prototypes.length + " traditions)", function () { assert.deepStrictEqual(audit.problems, []); });
 test("quick and standard sets have exactly equal statements each way on every axis", function () {
   ["quick", "standard"].forEach(function (m) { audit.balance[m].forEach(function (b) { assert.ok(b.balanced, b.id + " " + m + ": " + b.plus + " vs " + b.minus); }); });
 });
