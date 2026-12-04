@@ -209,6 +209,22 @@
       m: ["The Ron Paul movement", "The Mises Institute circle", "Paleolibertarian publications of the 1990s"], f: ["Lew Rockwell", "Ron Paul", "Murray Rothbard"],
       v2: "Supporters value liberty, sound money, peace and local community values.",
       c: "Critics say the 1990s paleolibertarian strategy courted populist and nativist politics, and that its cultural traditionalism conflicts with individual freedom." }
+    ,
+    { id: "paetelian", group: "third", name: "Paetelian", v: [0.85, -0.2, 0.45, 0.8, 0.2, 0.95, 0.1, 0.55],
+      desc: "The national-revolutionary socialism of Karl Otto Paetel: a youth-movement offshoot of National Bolshevism that sought a third way between the Nazi Party and the Communist Party. It paired socialist economics and nationalism with a revolutionary break, but Paetel broke with Hitler's movement and later fought it from exile.",
+      m: ["Group of Social-Revolutionary Nationalists (GSRN)", "Die Sozialistische Nation", "National-revolutionary wing of the German youth movement"], f: ["Karl Otto Paetel", "Ernst Niekisch", "Richard Scheringer"],
+      v2: "Supporters stress its early break with Nazism, its mix of socialism with national independence, and its roots in the youth movement's idealism.",
+      c: "Critics say it was a marginal current that flirted with the Nazi movement before 1930, that nationalism and socialism pull against each other, and that it never built a mass base." },
+    { id: "nazimaoism", group: "third", name: "Nazi-Maoist", v: [0.9, -0.6, 0.95, 0.9, -0.2, 0.98, 0.0, 0.95],
+      desc: "A fringe syncretic current that emerged around 1968 in Italy, drawing on Franco Freda and Jean Thiriart. It admired Mao's China as an opponent of both the US and the USSR and called for people's war and a national, European revolution, mixing far-right and far-left themes.",
+      m: ["Lotta di Popolo (Italy)", "Lutte du Peuple (France)", "Jeune Europe and later Thiriart circles"], f: ["Franco Freda", "Jean Thiriart", "Luc Michel"],
+      v2: "Adherents described it as neither capitalism nor communism, a European liberation struggle against both superpowers.",
+      c: "Critics call it a form of fascism in Maoist dress, note its antisemitic and anti-Zionist framing and links to political violence, and point out that it stayed tiny and faded by the 1970s." },
+    { id: "fiumanism", group: "third", name: "Fiumanist", v: [0.45, 0.1, 0.35, 0.9, 0.0, 0.9, 0.5, 0.85],
+      desc: "The ideas of D'Annunzio's Italian Regency of the Carnaro (Fiume, 1919-1920): ardent nationalism and a charismatic leader joined to a syndicalist-corporatist constitution, direct votes, women's suffrage, cultural experiment and music as a civic principle. It is often cited as a forerunner of fascist style and, separately, of bohemian political theatre.",
+      m: ["The Impresa di Fiume", "The Charter of the Carnaro (Carta del Carnaro)", "Legionary and arditi circles"], f: ["Gabriele D'Annunzio", "Alceste De Ambris", "Guido Keller"],
+      v2: "Supporters point to the Charter's rights, corporate representation and cultural ambition, and to its spirit of defiance.",
+      c: "Critics say it was an illegal military seizure, that the Comandante's theatrical rule and squad violence anticipated fascism, and that its constitution was never really tested." }
   ];
 
   var have = {}, ids = { third: [], left: [], right: [] };
