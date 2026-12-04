@@ -14,7 +14,7 @@
   var W = 0, H = 0, DPR = 1, T0 = performance.now();
   function zeros() { return M.axes.map(function () { return 0; }); }
   var cur = zeros(), vel = zeros(), pulse = zeros(), lean = zeros(), parts = [], sparks = [], flash = 0;
-  var pl = null, mouse = { x: -999, y: -999 }, hot = -1, lastT = 0, replayAns = null, rep = null;
+  var mirA = 0, pl = null, mouse = { x: -999, y: -999 }, hot = -1, lastT = 0, replayAns = null, rep = null;
   var drag = null, bend = null, lastPt = { x: 0, y: 0, t: 0 }, lastNote = 0;
   /* v2 state: wake physics, hover easing, bloom-in, parallax, ripples, spin, cursor ribbon */
   var CORE = 0.1, names = M.axes.map(function (a) { return a.name; });
@@ -168,6 +168,8 @@
       if (el) { var r = el.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, R: Math.min(r.width, r.height) / 2 * 0.86, a: 1, snap: true }; }
     }
     if (scr === "intro") return mob ? { cx: W / 2, cy: H * 0.3, R: Math.min(W * 0.4, H * 0.2), a: 0.6 } : { cx: W * 0.74, cy: H * 0.5, R: Math.min(W * 0.3, H * 0.4), a: 1 };
+    /* during the test on a wide screen the flower is split in two: one half on the far left edge, its mirror on the far right edge */
+    if (!mob) return { cx: 0, cy: H * 0.5, R: Math.min(W * 0.16, H * 0.34), a: QUIZ_A };
     return { cx: W / 2, cy: H * 0.46, R: Math.min(W, H) * 0.46, a: QUIZ_A };
   }
   /** Where petal i's tip really is on screen: rotation, spin, lean, sway and bloom-in included. */
@@ -289,9 +291,11 @@
   /* ---------- frame ---------- */
   function frame(now) {
     var t = now - T0; ctx.clearRect(0, 0, W, H);
+    var mirNow = st.screen === "quiz" && W >= 820, mouseX = mouse.x;
+    if (mirNow && mouse.x > W / 2) mouse.x = W - mouse.x; /* the right half answers the cursor like the left one */
     var target = place();
     /* the whole flower moves: it drifts toward the cursor, is carried by its momentum and shoved by clicks, then springs home */
-    var bdx = mouse.x - target.cx, bdy = mouse.y - target.cy, p2 = !calm && mouse.x > -900 ? Math.max(0, 1 - Math.hypot(bdx, bdy) / (target.R * 2.4)) : 0, lim = target.R * 0.25;
+    var bdx = mouse.x - target.cx, bdy = mouse.y - target.cy, p2 = !calm && !mirNow && mouse.x > -900 ? Math.max(0, 1 - Math.hypot(bdx, bdy) / (target.R * 2.4)) : 0, lim = target.R * 0.25;
     fv.x = (fv.x + 0 - fo.x * 0.05) * 0.88; fv.y = (fv.y +  0 - fo.y * 0.05) * 0.88;
     fo.x = Math.max(-lim, Math.min(lim, fo.x + fv.x)); fo.y = Math.max(-lim, Math.min(lim, fo.y + fv.y));
     target.cx += bdx * 0.09 * p2 + fo.x; target.cy += bdy * 0.09 * p2 + fo.y; target.R *= 1 + 0.06 * p2;
@@ -394,6 +398,12 @@
     if (coreNow !== coreWas) { coreWas = coreNow; if (coreNow) { tip.style.setProperty("--c", "#ffffff"); tip.innerHTML = "<b>The core</b><span>All eight axes at once</span><small>Click to play your whole flower and spin it.</small>"; tip.classList.add("on"); } else if (h < 0) tip.classList.remove("on"); document.documentElement.style.cursor = coreNow || h >= 0 ? "pointer" : ""; }
     if (h >= 0) { var an2 = -PI / 2 + h * TWO / NA + rotTot, Lp = pl.R * (0.2 + 0.8 * (cur[h] + 1) / 2) + 14, tx = Math.min(W - 250, Math.max(10, pl.cx + Math.cos(an2) * Lp)), ty = Math.min(H - 150, Math.max(70, pl.cy + Math.sin(an2) * Lp)); tip.style.transform = "translate(" + tx + "px," + ty + "px)"; }
     else if (coreNow) tip.style.transform = "translate(" + Math.min(W - 250, pl.cx + pl.R * 0.14) + "px," + Math.min(H - 150, pl.cy + pl.R * 0.14) + "px)";
+    mouse.x = mouseX;
+    mirA += ((mirNow ? 1 : 0) - mirA) * (calm ? 1 : 0.06);
+    if (mirA > 0.01) { /* copy the left half of the picture, mirrored, onto the right half */
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = mirA; ctx.translate(cv.width, 0); ctx.scale(-1, 1);
+      ctx.drawImage(cv, 0, 0, cv.width / 2, cv.height, 0, 0, cv.width / 2, cv.height); ctx.restore();
+    }
     requestAnimationFrame(frame);
   }
 
